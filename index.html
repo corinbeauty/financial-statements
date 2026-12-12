@@ -1,0 +1,4002 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>經營策略 預算審計 財務診斷系統</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            obsidian: '#040907',
+            emeraldDeep: '#061410',
+            emeraldCard: '#0B221B',
+            emeraldHover: '#102E24',
+            goldPrimary: '#D4AF37',
+            goldBright: '#F3D06B',
+            textPure: '#F8FAFC',
+            textSub: '#C2D1CC',
+            textMute: '#728A82',
+            auditGreen: '#10B981',
+            auditRed: '#EF4444'
+          },
+          fontFamily: {
+            sans: ['"Noto Sans TC"', 'sans-serif']
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    :root {
+      --bg-obsidian: #040907;
+      --bg-deep: #061410;
+      --bg-card: #0B221B;
+      --bg-hover: #102E24;
+      --gold-primary: #D4AF37;
+      --gold-bright: #F3D06B;
+      --audit-green: #10B981;
+      --audit-red: #EF4444;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      background-color: var(--bg-obsidian);
+      color: #F8FAFC;
+      font-family: 'Noto Sans TC', sans-serif;
+      overflow-x: hidden;
+      background-image:
+        radial-gradient(circle at 12% 4%, rgba(16, 46, 36, 0.9) 0%, transparent 45%),
+        radial-gradient(circle at 88% 12%, rgba(212, 175, 55, 0.08) 0%, transparent 42%),
+        linear-gradient(rgba(212, 175, 55, 0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(212, 175, 55, 0.03) 1px, transparent 1px);
+      background-size: 100% 100%, 100% 100%, 36px 36px, 36px 36px;
+    }
+
+    .exec-card {
+      background: linear-gradient(155deg, rgba(11, 34, 27, 0.96) 0%, rgba(6, 20, 16, 0.98) 100%);
+      border: 1px solid rgba(212, 175, 55, 0.32);
+      box-shadow: 0 18px 40px -14px rgba(0, 0, 0, 0.92), inset 0 1px 0 0 rgba(248, 250, 252, 0.05);
+      transition: border-color 0.25s ease, box-shadow 0.25s ease;
+    }
+
+    .exec-card:hover {
+      border-color: rgba(243, 208, 107, 0.56);
+      box-shadow: 0 22px 46px -12px rgba(0, 0, 0, 0.94), 0 0 22px rgba(212, 175, 55, 0.13);
+    }
+
+    .exec-card-gold {
+      background: linear-gradient(155deg, rgba(212, 175, 55, 0.12) 0%, rgba(11, 34, 27, 0.96) 42%, rgba(6, 20, 16, 0.99) 100%);
+      border: 1px solid rgba(212, 175, 55, 0.6);
+      box-shadow: 0 20px 46px -14px rgba(0, 0, 0, 0.94), 0 0 28px rgba(212, 175, 55, 0.14);
+    }
+
+    .gold-text-grad {
+      background: linear-gradient(135deg, #F3D06B 0%, #D4AF37 55%, #A3801A 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .page-panel {
+      display: none;
+      animation: panelEnter 0.24s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    .page-panel.active {
+      display: block;
+    }
+
+    @keyframes panelEnter {
+      from {
+        opacity: 0;
+        transform: translateY(6px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    @keyframes trackForward {
+      0% { stroke-dashoffset: 240; }
+      100% { stroke-dashoffset: 0; }
+    }
+
+    @keyframes trackReverse {
+      0% { stroke-dashoffset: 0; }
+      100% { stroke-dashoffset: 240; }
+    }
+
+    @keyframes pulseNode {
+      0%, 100% { transform: scale(1); opacity: 0.65; }
+      50% { transform: scale(1.18); opacity: 0.15; }
+    }
+
+    .anim-flow-forward {
+      stroke-dasharray: 12 12;
+      animation: trackForward 2.8s linear infinite;
+    }
+
+    .anim-flow-reverse {
+      stroke-dasharray: 12 12;
+      animation: trackReverse 2.5s linear infinite;
+    }
+
+    .anim-pulse-node {
+      transform-origin: center;
+      transform-box: fill-box;
+      animation: pulseNode 2.6s ease-in-out infinite;
+    }
+
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+
+    input[type="number"] {
+      -moz-appearance: textfield;
+      font-variant-numeric: tabular-nums;
+    }
+
+    input[type="range"] {
+      accent-color: #D4AF37;
+    }
+
+    .num-tabular {
+      font-variant-numeric: tabular-nums;
+    }
+
+    ::-webkit-scrollbar {
+      width: 7px;
+      height: 7px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #040907;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #102E24;
+      border-radius: 4px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #D4AF37;
+    }
+
+    @media print {
+      @page {
+        size: A4 landscape;
+        margin: 10mm;
+      }
+
+      body {
+        background: #FFFFFF !important;
+        background-image: none !important;
+        color: #040907 !important;
+        font-size: 9.5pt;
+      }
+
+      header, .no-print {
+        display: none !important;
+      }
+
+      main {
+        padding-top: 0 !important;
+      }
+
+      .page-panel.active {
+        display: block !important;
+      }
+
+      .exec-card, .exec-card-gold {
+        background: #FFFFFF !important;
+        border: 1.5px solid #061410 !important;
+        box-shadow: none !important;
+        color: #040907 !important;
+        break-inside: avoid;
+      }
+
+      .gold-text-grad {
+        background: none !important;
+        -webkit-text-fill-color: #6B4F08 !important;
+        color: #6B4F08 !important;
+      }
+
+      .text-textPure, .text-goldBright, .text-auditGreen, .text-emerald-300 {
+        color: #040907 !important;
+      }
+
+      .text-textSub, .text-textMute, .text-goldPrimary {
+        color: #1E293B !important;
+      }
+
+      .text-auditRed {
+        color: #991B1B !important;
+      }
+
+      input, textarea, select {
+        background: #FFFFFF !important;
+        color: #040907 !important;
+        border: 1px solid #64748B !important;
+      }
+
+      svg text {
+        fill: #040907 !important;
+      }
+    }
+  </style>
+</head>
+<body class="antialiased selection:bg-goldPrimary selection:text-obsidian">
+
+  <!-- 頂部固定戰略導覽架構 -->
+  <header class="fixed top-0 left-0 right-0 z-50 bg-obsidian/95 backdrop-blur-md border-b border-goldPrimary/40">
+    <div class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-2">
+      <!-- 左側：金色幾何羅盤標誌與系統主標題 -->
+      <button type="button" onclick="switchPage('strategy')" class="flex items-center gap-2.5 shrink-0 text-left cursor-pointer group">
+        <div class="w-9 h-9 rounded-lg bg-emeraldCard border border-goldPrimary/70 flex items-center justify-center group-hover:border-goldBright transition-colors">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none">
+            <circle cx="12" cy="12" r="9.5" stroke="#D4AF37" stroke-width="1.6"/>
+            <polygon points="12,4.5 14.8,12 12,19.5 9.2,12" stroke="#F3D06B" stroke-width="1.4" fill="rgba(212,175,55,0.18)"/>
+            <circle cx="12" cy="12" r="2" fill="#F3D06B"/>
+          </svg>
+        </div>
+        <div class="leading-tight">
+          <div class="text-[10px] sm:text-[11px] tracking-wider text-goldPrimary font-bold">最高決策與審計指揮平台</div>
+          <div class="text-sm sm:text-base font-black text-textPure tracking-wide">經營策略 預算審計 財務診斷系統</div>
+        </div>
+      </button>
+
+      <!-- 中央：五大獨立切換分頁按鈕（桌面版） -->
+      <nav aria-label="主要功能分頁" class="hidden xl:flex items-center gap-1 bg-emeraldDeep p-1 rounded-xl border border-goldPrimary/35">
+        <button type="button" id="nav-desk-strategy" onclick="switchPage('strategy')"
+          class="px-3 py-2 rounded-lg text-xs font-black bg-gradient-to-r from-goldPrimary to-goldBright text-obsidian shadow transition-all cursor-pointer">
+          一、經營策略執行總綱
+        </button>
+        <button type="button" id="nav-desk-finance" onclick="switchPage('finance')"
+          class="px-3 py-2 rounded-lg text-xs font-bold text-textSub hover:text-textPure transition-all cursor-pointer">
+          二、三大報表與智能診斷
+        </button>
+        <button type="button" id="nav-desk-simulator" onclick="switchPage('simulator')"
+          class="px-3 py-2 rounded-lg text-xs font-bold text-textSub hover:text-textPure transition-all cursor-pointer">
+          三、目標倒推分析套件
+        </button>
+        <button type="button" id="nav-desk-stores" onclick="switchPage('stores')"
+          class="px-3 py-2 rounded-lg text-xs font-bold text-textSub hover:text-textPure transition-all cursor-pointer">
+          四、門市名冊
+        </button>
+        <button type="button" id="nav-desk-bonus" onclick="switchPage('bonus')"
+          class="px-3 py-2 rounded-lg text-xs font-bold text-textSub hover:text-textPure transition-all cursor-pointer">
+          五、年度分紅設定與試算
+        </button>
+      </nav>
+
+      <!-- 右側：全螢幕展示按鈕、白底審計列印輸出按鈕 -->
+      <div class="flex items-center gap-2 shrink-0">
+        <button type="button" onclick="toggleFullscreenMode()"
+          class="px-2.5 sm:px-3 py-2 rounded-lg bg-emeraldCard hover:bg-emeraldHover border border-goldPrimary/45 hover:border-goldPrimary text-xs font-bold text-textPure flex items-center gap-1.5 transition-all cursor-pointer">
+          <svg class="w-4 h-4 text-goldPrimary" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          <span id="fullscreen-btn-text" class="hidden sm:inline">全螢幕展示</span>
+        </button>
+
+        <button type="button" onclick="triggerPrintReport()"
+          class="px-2.5 sm:px-3 py-2 rounded-lg bg-gradient-to-r from-goldPrimary/25 to-emeraldCard hover:from-goldPrimary/35 border border-goldPrimary/70 text-xs font-black text-goldBright flex items-center gap-1.5 transition-all cursor-pointer">
+          <svg class="w-4 h-4 text-goldBright" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M6 9V2h12v7M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" stroke-linecap="round" stroke-linejoin="round"/>
+            <rect x="6" y="14" width="12" height="8" rx="1"/>
+          </svg>
+          <span class="hidden sm:inline">白底審計列印輸出</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- 行動與平板裝置五大分頁切換列 -->
+    <div class="xl:hidden bg-emeraldDeep border-t border-goldPrimary/25 px-2.5 py-2">
+      <div class="grid grid-cols-2 sm:grid-cols-5 gap-1.5">
+        <button type="button" id="nav-mob-strategy" onclick="switchPage('strategy')"
+          class="py-1.5 px-2 rounded-lg text-[11px] font-black bg-gradient-to-r from-goldPrimary to-goldBright text-obsidian text-center transition-all cursor-pointer">
+          一、經營策略執行總綱
+        </button>
+        <button type="button" id="nav-mob-finance" onclick="switchPage('finance')"
+          class="py-1.5 px-2 rounded-lg text-[11px] font-bold bg-emeraldCard text-textSub border border-goldPrimary/25 text-center transition-all cursor-pointer">
+          二、三大報表與智能診斷
+        </button>
+        <button type="button" id="nav-mob-simulator" onclick="switchPage('simulator')"
+          class="py-1.5 px-2 rounded-lg text-[11px] font-bold bg-emeraldCard text-textSub border border-goldPrimary/25 text-center transition-all cursor-pointer">
+          三、目標倒推分析套件
+        </button>
+        <button type="button" id="nav-mob-stores" onclick="switchPage('stores')"
+          class="py-1.5 px-2 rounded-lg text-[11px] font-bold bg-emeraldCard text-textSub border border-goldPrimary/25 text-center transition-all cursor-pointer">
+          四、門市名冊
+        </button>
+        <button type="button" id="nav-mob-bonus" onclick="switchPage('bonus')"
+          class="py-1.5 px-2 rounded-lg text-[11px] font-bold bg-emeraldCard text-textSub border border-goldPrimary/25 text-center transition-all cursor-pointer col-span-2 sm:col-span-1">
+          五、年度分紅設定試算
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- 全域即時指令提示容器 -->
+  <div id="notify-stack" class="fixed bottom-5 right-5 z-50 pointer-events-none flex flex-col gap-2"></div>
+
+  <main class="pt-36 sm:pt-28 xl:pt-20 pb-16">
+
+    <!-- ======================================================================
+         分頁一：一、經營策略執行總綱
+         ====================================================================== -->
+    <div id="panel-strategy" class="page-panel active max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10">
+
+      <!-- 頂部最高執行定義橫幅 -->
+      <section class="pt-3 space-y-6">
+        <div class="exec-card-gold rounded-2xl p-6 sm:p-8 space-y-5">
+          <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-goldPrimary/35 pb-5">
+            <div>
+              <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-obsidian border border-goldPrimary/60 text-xs font-black text-goldBright mb-2.5">
+                <span class="w-2 h-2 rounded-full bg-goldPrimary"></span>
+                <span>最高決策者執行命令｜結果倒推式管理與預算審計總綱</span>
+              </div>
+              <h1 class="text-2xl sm:text-4xl font-black text-textPure leading-tight">
+                以<span class="gold-text-grad">獲利提升</span>為唯一終點，先鎖定未來財務結果，再逆向推導當下資源配置與執行標準
+              </h1>
+            </div>
+
+            <div class="no-print flex flex-wrap gap-2 shrink-0">
+              <button type="button" onclick="switchPage('finance')"
+                class="px-3.5 py-2.5 rounded-xl bg-emeraldCard hover:bg-emeraldHover border border-goldPrimary/60 text-xs font-black text-goldBright transition-all cursor-pointer">
+                三大報表與智能診斷 ➔
+              </button>
+              <button type="button" onclick="switchPage('stores')"
+                class="px-3.5 py-2.5 rounded-xl bg-emeraldCard hover:bg-emeraldHover border border-auditGreen/60 text-xs font-black text-auditGreen transition-all cursor-pointer">
+                門市名冊 ➔
+              </button>
+              <button type="button" onclick="switchPage('bonus')"
+                class="px-3.5 py-2.5 rounded-xl bg-gradient-to-r from-goldPrimary to-goldBright text-obsidian text-xs font-black transition-all cursor-pointer">
+                年度分紅設定與試算 ➔
+              </button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div class="p-4 rounded-xl bg-obsidian/85 border border-goldPrimary/35">
+              <div class="text-xs font-black text-goldBright mb-1">最高執行準則一｜終點獲利前置鎖定</div>
+              <p class="text-xs sm:text-sm text-textPure leading-relaxed">
+                所有門市營運與年度預算編列，必須先鎖定截止日應達成之稅後淨利金額與毛利率底線，嚴禁無量化獲利產出之盲目支出。
+              </p>
+            </div>
+            <div class="p-4 rounded-xl bg-obsidian/85 border border-goldPrimary/35">
+              <div class="text-xs font-black text-goldBright mb-1">最高執行準則二｜逆向路徑預算審計</div>
+              <p class="text-xs sm:text-sm text-textPure leading-relaxed">
+                由最終獲利驗收死線往回切分階段里程碑，透過三大報表審計定位現況缺口，集中配置人力與資金於高投資報酬率節點。
+              </p>
+            </div>
+            <div class="p-4 rounded-xl bg-obsidian/85 border border-goldPrimary/35">
+              <div class="text-xs font-black text-goldBright mb-1">最高執行準則三｜權責分紅與離職歸戶</div>
+              <p class="text-xs sm:text-sm text-textPure leading-relaxed">
+                門市名冊與各職務層級權責即時連動，在職人員依核定比例兌現年度分紅，已離職人員一律不予發放並全數轉入保留盈餘待分配。
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 區塊 1：核心鐵律雙軌向量對照 -->
+      <section class="exec-card rounded-2xl p-5 sm:p-6">
+        <div class="flex flex-wrap items-center justify-between gap-3 pb-4 mb-5 border-b border-goldPrimary/25">
+          <div>
+            <div class="text-xs font-bold text-goldPrimary">區塊一｜核心鐵律雙軌向量對照</div>
+            <h2 class="text-xl sm:text-2xl font-black text-textPure">軌道甲（傳統問題導向 — 廢除模式） 對照 軌道乙（結果倒推導向 — 強制模式）</h2>
+          </div>
+          <span class="text-xs font-bold text-textSub">點擊向量圖任一節點檢視「執行定義、啟動條件、交付標準、偏離控制」四維度明細</span>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
+          <!-- 左側大型雙軌向量流程圖（8 欄） -->
+          <div class="lg:col-span-8 bg-obsidian/90 rounded-xl border border-goldPrimary/30 p-3 sm:p-4 overflow-x-auto flex items-center">
+            <svg viewBox="0 0 860 330" class="w-full min-w-[660px] h-auto select-none" role="img" aria-label="決策路徑雙軌向量對照圖">
+              <defs>
+                <marker id="arrAuditRed" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="5" markerHeight="5" orient="auto">
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill="#EF4444" />
+                </marker>
+                <marker id="arrGoldRev" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="5" markerHeight="5" orient="auto">
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill="#F3D06B" />
+                </marker>
+                <marker id="arrAuditGreen" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="5" markerHeight="5" orient="auto">
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill="#10B981" />
+                </marker>
+              </defs>
+
+              <!-- 軌道甲：傳統問題導向 — 廢除模式 -->
+              <rect x="12" y="14" width="836" height="122" rx="12" fill="#0D1412" stroke="#EF4444" stroke-opacity="0.55" stroke-width="1.4" />
+              <text x="28" y="38" fill="#EF4444" font-size="13" font-weight="900">軌道甲｜傳統問題導向（廢除模式）</text>
+
+              <path d="M 196 84 L 228 84 M 396 84 L 428 84 M 596 84 L 628 84"
+                    fill="none" stroke="#EF4444" stroke-width="2.2" class="anim-flow-forward" marker-end="url(#arrAuditRed)" />
+
+              <g class="cursor-pointer" onclick="selectDecisionNode('A', 0)" transform="translate(28, 56)">
+                <rect width="168" height="56" rx="8" fill="#1A1010" stroke="#EF4444" stroke-width="1.5" />
+                <text x="84" y="24" text-anchor="middle" fill="#F8FAFC" font-size="13" font-weight="900">現在發生問題</text>
+                <text x="84" y="43" text-anchor="middle" fill="#EF4444" font-size="11">虧損與客訴浮現才介入</text>
+              </g>
+
+              <g class="cursor-pointer" onclick="selectDecisionNode('A', 1)" transform="translate(232, 56)">
+                <rect width="164" height="56" rx="8" fill="#1A1010" stroke="#EF4444" stroke-opacity="0.8" stroke-width="1.4" />
+                <text x="82" y="24" text-anchor="middle" fill="#F8FAFC" font-size="13" font-weight="900">解決眼前問題</text>
+                <text x="82" y="43" text-anchor="middle" fill="#C2D1CC" font-size="11">局部救火消耗管理工時</text>
+              </g>
+
+              <g class="cursor-pointer" onclick="selectDecisionNode('A', 2)" transform="translate(432, 56)">
+                <rect width="164" height="56" rx="8" fill="#1A1010" stroke="#EF4444" stroke-opacity="0.8" stroke-width="1.4" />
+                <text x="82" y="24" text-anchor="middle" fill="#F8FAFC" font-size="13" font-weight="900">遇到下一個問題</text>
+                <text x="82" y="43" text-anchor="middle" fill="#C2D1CC" font-size="11">同類異常於各門市重演</text>
+              </g>
+
+              <g class="cursor-pointer" onclick="selectDecisionNode('A', 3)" transform="translate(632, 56)">
+                <rect width="198" height="56" rx="8" fill="#221111" stroke="#EF4444" stroke-dasharray="4 3" stroke-width="1.6" />
+                <text x="99" y="24" text-anchor="middle" fill="#EF4444" font-size="13" font-weight="900">被事務推著走</text>
+                <text x="99" y="43" text-anchor="middle" fill="#C2D1CC" font-size="11">預算失控・毛利率持續萎縮</text>
+              </g>
+
+              <!-- 軌道乙：結果倒推導向 — 強制模式 -->
+              <rect x="12" y="156" width="836" height="160" rx="12" fill="#061410" stroke="#D4AF37" stroke-opacity="0.72" stroke-width="1.6" />
+              <text x="28" y="180" fill="#F3D06B" font-size="13" font-weight="900">軌道乙｜結果倒推導向（強制模式）</text>
+
+              <!-- 頂部逆向推演光軌 -->
+              <path d="M 756 198 L 92 198" fill="none" stroke="#F3D06B" stroke-width="2.4" class="anim-flow-reverse" marker-end="url(#arrGoldRev)" />
+              <text x="430" y="192" text-anchor="middle" fill="#F3D06B" font-size="10" font-weight="900">◀ 戰略逆推光軌：從鎖定獲利結果往當下推導控制條件</text>
+
+              <!-- 底部正向執行光軌 -->
+              <path d="M 92 292 L 756 292" fill="none" stroke="#10B981" stroke-width="2.2" class="anim-flow-forward" marker-end="url(#arrAuditGreen)" />
+              <text x="430" y="307" text-anchor="middle" fill="#10B981" font-size="10" font-weight="900">執行驗收光軌：從當下紀律執行往最終獲利目標收斂 ▶</text>
+
+              <!-- 六大節點（依序：鎖定獲利結果 -> 倒推時間線 -> 盤點現況缺口 -> 配置策略資源 -> 執行與驗證 -> 達成獲利目標） -->
+              <g class="cursor-pointer" onclick="selectDecisionNode('B', 0)" transform="translate(24, 212)">
+                <rect width="124" height="64" rx="8" fill="#102E24" stroke="#F3D06B" stroke-width="2" />
+                <text x="62" y="27" text-anchor="middle" fill="#F3D06B" font-size="12" font-weight="900">鎖定獲利結果</text>
+                <text x="62" y="47" text-anchor="middle" fill="#F8FAFC" font-size="10">定義終點稅後淨利</text>
+              </g>
+
+              <g class="cursor-pointer" onclick="selectDecisionNode('B', 1)" transform="translate(162, 212)">
+                <rect width="124" height="64" rx="8" fill="#0B221B" stroke="#D4AF37" stroke-width="1.5" />
+                <text x="62" y="27" text-anchor="middle" fill="#F3D06B" font-size="12" font-weight="900">倒推時間線</text>
+                <text x="62" y="47" text-anchor="middle" fill="#C2D1CC" font-size="10">切分階段驗收死線</text>
+              </g>
+
+              <g class="cursor-pointer" onclick="selectDecisionNode('B', 2)" transform="translate(300, 212)">
+                <rect width="124" height="64" rx="8" fill="#0B221B" stroke="#D4AF37" stroke-width="1.5" />
+                <text x="62" y="27" text-anchor="middle" fill="#F3D06B" font-size="12" font-weight="900">盤點現況缺口</text>
+                <text x="62" y="47" text-anchor="middle" fill="#C2D1CC" font-size="10">定位三大報表異常</text>
+              </g>
+
+              <g class="cursor-pointer" onclick="selectDecisionNode('B', 3)" transform="translate(438, 212)">
+                <rect width="124" height="64" rx="8" fill="#0B221B" stroke="#D4AF37" stroke-width="1.5" />
+                <text x="62" y="27" text-anchor="middle" fill="#F3D06B" font-size="12" font-weight="900">配置策略資源</text>
+                <text x="62" y="47" text-anchor="middle" fill="#C2D1CC" font-size="10">預算審計與權責鎖定</text>
+              </g>
+
+              <g class="cursor-pointer" onclick="selectDecisionNode('B', 4)" transform="translate(576, 212)">
+                <rect width="124" height="64" rx="8" fill="#0B221B" stroke="#10B981" stroke-width="1.6" />
+                <text x="62" y="27" text-anchor="middle" fill="#10B981" font-size="12" font-weight="900">執行與驗證</text>
+                <text x="62" y="47" text-anchor="middle" fill="#F8FAFC" font-size="10">週數據比對與修正</text>
+              </g>
+
+              <g class="cursor-pointer" onclick="selectDecisionNode('B', 5)" transform="translate(714, 212)">
+                <rect width="124" height="64" rx="8" fill="#102E24" stroke="#F3D06B" stroke-width="2" />
+                <text x="62" y="27" text-anchor="middle" fill="#F3D06B" font-size="12" font-weight="900">達成獲利目標</text>
+                <text x="62" y="47" text-anchor="middle" fill="#F8FAFC" font-size="10">淨利兌現與分紅審計</text>
+              </g>
+            </svg>
+          </div>
+
+          <!-- 右側四維度明細卡（4 欄） -->
+          <div id="decision-spec-card" class="lg:col-span-4 rounded-xl bg-obsidian/95 border border-goldPrimary/55 p-5 flex flex-col justify-between"></div>
+        </div>
+      </section>
+
+      <!-- 區塊 2：逆向時間線控制模型 -->
+      <section class="exec-card rounded-2xl p-5 sm:p-6">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-4 mb-5 border-b border-goldPrimary/25">
+          <div>
+            <div class="text-xs font-bold text-goldPrimary">區塊二｜逆向時間線控制模型</div>
+            <h2 class="text-xl sm:text-2xl font-black text-textPure">五階段控制軸（未來結果 → 時間線 → 現況分析 → 策略配置 → 現在行動）</h2>
+          </div>
+
+          <!-- 雙向光軌動畫切換按鈕 -->
+          <div class="no-print flex flex-wrap items-center gap-2 bg-obsidian p-1.5 rounded-xl border border-goldPrimary/35">
+            <button type="button" id="tl-btn-plan" onclick="switchTimelineMode('plan')"
+              class="px-3.5 py-2 rounded-lg text-xs font-black bg-gradient-to-r from-goldPrimary to-goldBright text-obsidian shadow transition-all cursor-pointer">
+              ◀ 規劃視角（未來往現在推導）
+            </button>
+            <button type="button" id="tl-btn-exec" onclick="switchTimelineMode('exec')"
+              class="px-3.5 py-2 rounded-lg text-xs font-bold text-textSub hover:text-textPure transition-all cursor-pointer">
+              執行視角（現在往未來前進） ▶
+            </button>
+          </div>
+        </div>
+
+        <!-- 大型互動式五階段控制軸 -->
+        <div class="bg-obsidian/90 rounded-xl border border-goldPrimary/30 p-3 sm:p-4 mb-5 overflow-x-auto">
+          <svg viewBox="0 0 1100 155" class="w-full min-w-[740px] h-auto select-none">
+            <line x1="110" y1="78" x2="990" y2="78" stroke="#102E24" stroke-width="6" stroke-linecap="round" />
+            <line id="tl-beam-line" x1="990" y1="78" x2="110" y2="78" stroke="#F3D06B" stroke-width="4" stroke-linecap="round" class="anim-flow-reverse" />
+
+            <g class="cursor-pointer" onclick="selectTimelineStep(0)" transform="translate(110, 78)">
+              <circle r="32" fill="#061410" stroke="#D4AF37" stroke-width="1.8" class="anim-pulse-node" />
+              <circle id="tl-node-0" r="24" fill="#D4AF37" stroke="#F3D06B" stroke-width="2.2" />
+              <text y="5" text-anchor="middle" fill="#040907" font-size="13" font-weight="900">一</text>
+              <text y="-38" text-anchor="middle" fill="#F3D06B" font-size="13" font-weight="900">一、未來結果</text>
+              <text y="44" text-anchor="middle" fill="#C2D1CC" font-size="11">鎖定終點稅後淨利底線</text>
+            </g>
+
+            <g class="cursor-pointer" onclick="selectTimelineStep(1)" transform="translate(330, 78)">
+              <circle id="tl-node-1" r="23" fill="#0B221B" stroke="#D4AF37" stroke-width="1.8" />
+              <text y="5" text-anchor="middle" fill="#F8FAFC" font-size="13" font-weight="900">二</text>
+              <text y="-38" text-anchor="middle" fill="#F8FAFC" font-size="13" font-weight="900">二、時間線</text>
+              <text y="44" text-anchor="middle" fill="#C2D1CC" font-size="11">切分階段與完成期限</text>
+            </g>
+
+            <g class="cursor-pointer" onclick="selectTimelineStep(2)" transform="translate(550, 78)">
+              <circle id="tl-node-2" r="23" fill="#0B221B" stroke="#D4AF37" stroke-width="1.8" />
+              <text y="5" text-anchor="middle" fill="#F8FAFC" font-size="13" font-weight="900">三</text>
+              <text y="-38" text-anchor="middle" fill="#F8FAFC" font-size="13" font-weight="900">三、現況分析</text>
+              <text y="44" text-anchor="middle" fill="#C2D1CC" font-size="11">定位三大報表財務缺口</text>
+            </g>
+
+            <g class="cursor-pointer" onclick="selectTimelineStep(3)" transform="translate(770, 78)">
+              <circle id="tl-node-3" r="23" fill="#0B221B" stroke="#D4AF37" stroke-width="1.8" />
+              <text y="5" text-anchor="middle" fill="#F8FAFC" font-size="13" font-weight="900">四</text>
+              <text y="-38" text-anchor="middle" fill="#F8FAFC" font-size="13" font-weight="900">四、策略配置</text>
+              <text y="44" text-anchor="middle" fill="#C2D1CC" font-size="11">鎖定預算制度與權責人</text>
+            </g>
+
+            <g class="cursor-pointer" onclick="selectTimelineStep(4)" transform="translate(990, 78)">
+              <circle id="tl-node-4" r="24" fill="#0B221B" stroke="#10B981" stroke-width="2" />
+              <text y="5" text-anchor="middle" fill="#10B981" font-size="13" font-weight="900">五</text>
+              <text y="-38" text-anchor="middle" fill="#10B981" font-size="13" font-weight="900">五、現在行動</text>
+              <text y="44" text-anchor="middle" fill="#C2D1CC" font-size="11">週度數據審計與即時修正</text>
+            </g>
+          </svg>
+        </div>
+
+        <div id="timeline-four-specs" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5"></div>
+      </section>
+
+      <!-- 區塊 3：經營效益定義四象限 -->
+      <section>
+        <div class="mb-4">
+          <div class="text-xs font-bold text-goldPrimary">區塊三｜經營效益定義四象限</div>
+          <h2 class="text-xl sm:text-2xl font-black text-textPure">時間效益・成本效益・經營效益・決策效益</h2>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div class="exec-card rounded-2xl p-5 flex flex-col justify-between">
+            <div>
+              <div class="flex items-center justify-between mb-3">
+                <span class="text-xs font-black text-goldPrimary">象限一｜時間效益</span>
+                <svg class="w-9 h-9" viewBox="0 0 36 36" fill="none">
+                  <circle cx="18" cy="18" r="14" stroke="#D4AF37" stroke-width="1.6"/>
+                  <polygon points="18,7 26,18 18,29 10,18" stroke="#F3D06B" stroke-width="1.2" fill="rgba(212,175,55,0.14)"/>
+                  <path d="M18 11V18L23 20.5" stroke="#F3D06B" stroke-width="2" stroke-linecap="round"/>
+                </svg>
+              </div>
+              <div class="text-xs text-textPure mb-2.5">
+                <strong class="text-goldBright block mb-0.5">效益定義：</strong>
+                消除無效行政會議與重複性作業，將高階管理工時集中於高毛利產出節點。
+              </div>
+              <div class="text-xs text-textSub mb-2.5">
+                <strong class="text-auditGreen block mb-0.5">衡量標準：</strong>
+                關鍵績效指標按期達成率、單位管理工時稅後淨利貢獻度。
+              </div>
+            </div>
+            <div class="pt-2.5 border-t border-goldPrimary/25 text-xs text-textPure">
+              <strong class="text-goldPrimary block mb-0.5">執行要求：</strong>
+              無財務損益結論之會議全面取消，每週五固定執行里程碑死線核驗。
+            </div>
+          </div>
+
+          <div class="exec-card rounded-2xl p-5 flex flex-col justify-between">
+            <div>
+              <div class="flex items-center justify-between mb-3">
+                <span class="text-xs font-black text-goldPrimary">象限二｜成本效益</span>
+                <svg class="w-9 h-9" viewBox="0 0 36 36" fill="none">
+                  <rect x="4" y="6" width="28" height="24" rx="4" stroke="#D4AF37" stroke-width="1.6"/>
+                  <path d="M10 23L16 16L20 19L26 12" stroke="#F3D06B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                  <circle cx="26" cy="12" r="2.2" fill="#F3D06B"/>
+                </svg>
+              </div>
+              <div class="text-xs text-textPure mb-2.5">
+                <strong class="text-goldBright block mb-0.5">效益定義：</strong>
+                嚴格審計人力與原物料投入產出比，設定管銷費用率上限與存貨周轉紅線。
+              </div>
+              <div class="text-xs text-textSub mb-2.5">
+                <strong class="text-auditGreen block mb-0.5">衡量標準：</strong>
+                營業費用占營收比率、單店人均毛利產出額、投資報酬率。
+              </div>
+            </div>
+            <div class="pt-2.5 border-t border-goldPrimary/25 text-xs text-textPure">
+              <strong class="text-goldPrimary block mb-0.5">執行要求：</strong>
+              任何預算核撥須附帶明確投資報酬率測算，超支紅線當週凍結審批。
+            </div>
+          </div>
+
+          <div class="exec-card rounded-2xl p-5 flex flex-col justify-between">
+            <div>
+              <div class="flex items-center justify-between mb-3">
+                <span class="text-xs font-black text-goldPrimary">象限三｜經營效益</span>
+                <svg class="w-9 h-9" viewBox="0 0 36 36" fill="none">
+                  <polygon points="18,3 31,10.5 31,25.5 18,33 5,25.5 5,10.5" stroke="#D4AF37" stroke-width="1.6"/>
+                  <polygon points="18,10 25,14 25,22 18,26 11,22 11,14" stroke="#F3D06B" stroke-width="1.2"/>
+                  <circle cx="18" cy="18" r="3.2" fill="#F3D06B"/>
+                </svg>
+              </div>
+              <div class="text-xs text-textPure mb-2.5">
+                <strong class="text-goldBright block mb-0.5">效益定義：</strong>
+                建立可複製、可擴張之標準作業程序，消除跨門市營運品質落差。
+              </div>
+              <div class="text-xs text-textSub mb-2.5">
+                <strong class="text-auditGreen block mb-0.5">衡量標準：</strong>
+                全集團各門市毛利率標準差、標準作業程序審計合格率。
+              </div>
+            </div>
+            <div class="pt-2.5 border-t border-goldPrimary/25 text-xs text-textPure">
+              <strong class="text-goldPrimary block mb-0.5">執行要求：</strong>
+              將標竿門市之定價、控本與分紅規範固化為全體門市強制執行規章。
+            </div>
+          </div>
+
+          <div class="exec-card rounded-2xl p-5 flex flex-col justify-between">
+            <div>
+              <div class="flex items-center justify-between mb-3">
+                <span class="text-xs font-black text-goldPrimary">象限四｜決策效益</span>
+                <svg class="w-9 h-9" viewBox="0 0 36 36" fill="none">
+                  <circle cx="18" cy="18" r="13" stroke="#D4AF37" stroke-width="1.6"/>
+                  <path d="M18 3V9M18 27V33M3 18H9M27 18H33" stroke="#F3D06B" stroke-width="1.8" stroke-linecap="round"/>
+                  <circle cx="18" cy="18" r="4" stroke="#F3D06B" stroke-width="1.5"/>
+                </svg>
+              </div>
+              <div class="text-xs text-textPure mb-2.5">
+                <strong class="text-goldBright block mb-0.5">效益定義：</strong>
+                透過會計三大報表交叉勾稽提前辨識財務異常，於虧損擴大前完成修正。
+              </div>
+              <div class="text-xs text-textSub mb-2.5">
+                <strong class="text-auditGreen block mb-0.5">衡量標準：</strong>
+                財務異常預警當週修正完成率、稅後淨利與營業現金流同步達成率。
+              </div>
+            </div>
+            <div class="pt-2.5 border-t border-goldPrimary/25 text-xs text-textPure">
+              <strong class="text-goldPrimary block mb-0.5">執行要求：</strong>
+              所有資源調度與年度分紅發放必須具備三大報表與名冊審計依據。
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 區塊 4：管理準則對照矩陣 -->
+      <section class="exec-card rounded-2xl p-5 sm:p-6 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2 pb-4 border-b border-goldPrimary/25">
+          <div>
+            <div class="text-xs font-bold text-goldPrimary">區塊四｜管理準則對照矩陣</div>
+            <h2 class="text-xl sm:text-2xl font-black text-textPure">全面廢除之舊習（傳統管理） 對照 團隊必達標準（結果導向管理）</h2>
+          </div>
+          <span class="text-xs font-bold text-textSub">點擊任一列展開組織執行紀律規範</span>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-3 px-2 text-xs font-black">
+          <div class="md:col-span-5 text-auditRed flex items-center gap-2">
+            <span class="w-2 h-2 rounded-full bg-auditRed"></span>
+            <span>全面廢除之舊習（傳統管理）</span>
+          </div>
+          <div class="hidden md:block md:col-span-2 text-center text-textMute">審計維度</div>
+          <div class="md:col-span-5 text-goldBright flex items-center gap-2">
+            <span class="w-2 h-2 rounded-full bg-goldPrimary"></span>
+            <span>團隊必達標準（結果導向管理）</span>
+          </div>
+        </div>
+
+        <div id="behavior-matrix-body" class="space-y-2.5"></div>
+      </section>
+
+      <!-- 區塊 5：最高執行宣言 -->
+      <section class="exec-card-gold rounded-2xl min-h-[380px] flex flex-col items-center justify-center p-8 sm:p-14 text-center space-y-7 relative overflow-hidden">
+        <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-obsidian border border-goldPrimary/60 text-xs font-black tracking-widest text-goldPrimary">
+          區塊五｜最高決策者執行宣言
+        </div>
+        <div class="space-y-5 max-w-4xl mx-auto">
+          <p class="text-xl sm:text-3xl font-black text-textPure leading-snug">
+            「我不是走一步算一步，而是先知道終點在哪裡，再決定今天應該走哪一步。」
+          </p>
+          <p class="text-xl sm:text-3xl font-black text-goldBright leading-snug">
+            「規劃從未來開始，執行從現在開始。」
+          </p>
+          <p class="text-lg sm:text-2xl font-bold text-textSub leading-snug">
+            「我不追求把所有事情做完，而是確保每一件重要的事情，都能推動最終結果。」
+          </p>
+        </div>
+      </section>
+    </div>
+
+    <!-- ======================================================================
+         分頁二：二、三大報表與智能診斷
+         ====================================================================== -->
+    <div id="panel-finance" class="page-panel max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
+
+      <section class="pt-3 space-y-5">
+        <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-4 border-b border-goldPrimary/30 pb-5">
+          <div>
+            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emeraldCard border border-goldPrimary/50 text-xs font-bold text-goldBright mb-2">
+              電子試算表直接上傳解析與即時壓力測試台｜金額單位：新台幣元
+            </div>
+            <h1 class="text-3xl sm:text-4xl font-black text-textPure">
+              二、三大報表與<span class="gold-text-grad">智能診斷</span>
+            </h1>
+          </div>
+
+          <div class="no-print flex flex-wrap items-center gap-2.5">
+            <button type="button" onclick="downloadStandardTemplate()"
+              class="px-4 py-2.5 rounded-xl bg-emeraldCard hover:bg-emeraldHover border border-goldPrimary/65 text-xs font-black text-goldBright transition-all cursor-pointer flex items-center gap-1.5">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+              <span>下載標準財務報表範本</span>
+            </button>
+
+            <button type="button" onclick="resetAllFinancialData()"
+              class="px-4 py-2.5 rounded-xl bg-obsidian hover:bg-emeraldDeep border border-auditRed/65 text-xs font-black text-auditRed transition-all cursor-pointer">
+              清空歸零
+            </button>
+          </div>
+        </div>
+
+        <!-- 電子報表直接上傳分析區 -->
+        <div id="upload-dropzone"
+          onclick="document.getElementById('report-file-input').click()"
+          ondragover="handleDragOver(event)"
+          ondragleave="handleDragLeave(event)"
+          ondrop="handleFileDrop(event)"
+          class="no-print rounded-2xl border-2 border-dashed border-goldPrimary/55 hover:border-goldBright bg-emeraldDeep/90 hover:bg-emeraldCard/85 p-6 text-center transition-all cursor-pointer">
+          <input id="report-file-input" type="file" accept=".xlsx,.xls,.csv,.txt,.json" class="hidden" onchange="handleFileInput(event)" />
+          <div class="w-12 h-12 rounded-xl bg-emeraldCard border border-goldPrimary/60 mx-auto mb-3 flex items-center justify-center">
+            <svg class="w-6 h-6 text-goldBright" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </div>
+          <div class="text-base sm:text-lg font-black text-textPure mb-1">拖曳電子試算表或逗號分隔檔至此處，或點擊選取檔案直接上傳分析</div>
+          <p class="text-xs sm:text-sm text-textSub">
+            自動解析損益表、資產負債表與現金流量表會計科目，並支援於下方各報表欄位直接編修進行壓力測試。
+          </p>
+          <div id="upload-status-bar" class="mt-3 inline-block px-3.5 py-1 rounded-full bg-obsidian border border-goldPrimary/35 text-xs font-bold text-goldBright">
+            目前狀態：待上傳電子試算表（或直接於下方三大報表欄位輸入實際數值）
+          </div>
+        </div>
+      </section>
+
+      <!-- 會計三大報表檢視器與即時編修台 -->
+      <section class="space-y-5">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div class="no-print flex flex-wrap items-center gap-1.5 bg-emeraldDeep p-1.5 rounded-xl border border-goldPrimary/35">
+            <button type="button" id="fin-tab-all" onclick="switchFinView('all')"
+              class="px-3.5 py-2 rounded-lg text-xs font-black bg-gradient-to-r from-goldPrimary to-goldBright text-obsidian shadow transition-all cursor-pointer">
+              三大報表並排總覽
+            </button>
+            <button type="button" id="fin-tab-income" onclick="switchFinView('income')"
+              class="px-3.5 py-2 rounded-lg text-xs font-bold text-textSub hover:text-textPure transition-all cursor-pointer">
+              損益表
+            </button>
+            <button type="button" id="fin-tab-balance" onclick="switchFinView('balance')"
+              class="px-3.5 py-2 rounded-lg text-xs font-bold text-textSub hover:text-textPure transition-all cursor-pointer">
+              資產負債表
+            </button>
+            <button type="button" id="fin-tab-cashflow" onclick="switchFinView('cashflow')"
+              class="px-3.5 py-2 rounded-lg text-xs font-bold text-textSub hover:text-textPure transition-all cursor-pointer">
+              現金流量表
+            </button>
+          </div>
+
+          <div class="text-xs font-bold text-textSub">
+            金額單位：新台幣元（支持直接在欄位微調數字進行即時壓力測試）
+          </div>
+        </div>
+
+        <div id="statements-grid" class="grid grid-cols-1 lg:grid-cols-3 gap-5 items-start">
+
+          <!-- 卡片一：損益表 -->
+          <div id="card-statement-income" class="exec-card rounded-2xl p-5 space-y-3">
+            <div class="flex items-center justify-between pb-3 border-b border-goldPrimary/30">
+              <div>
+                <div class="text-xs font-bold text-goldPrimary">財務卡片一</div>
+                <h2 class="text-lg font-black text-textPure">損益表</h2>
+              </div>
+              <div class="text-right text-[11px] font-bold text-textSub">
+                <div>本期金額 ／ 上期金額</div>
+                <div class="text-goldBright">毛利率・營業利益率・稅後淨利率</div>
+              </div>
+            </div>
+
+            <div class="space-y-2 text-xs">
+              <div class="grid grid-cols-12 gap-1.5 px-2 text-[11px] font-bold text-textMute">
+                <div class="col-span-5">會計科目</div>
+                <div class="col-span-3 text-right">本期金額</div>
+                <div class="col-span-2 text-right">上期金額</div>
+                <div class="col-span-2 text-right">增減幅</div>
+              </div>
+
+              <div class="grid grid-cols-12 gap-1.5 items-center p-2 rounded-lg bg-obsidian/85 border border-goldPrimary/25">
+                <label for="f-rev-cur" class="col-span-5 font-bold text-textPure">營業收入</label>
+                <input id="f-rev-cur" type="number" step="1" placeholder="待輸入" oninput="recomputeStatements()" class="col-span-3 px-2 py-1 rounded bg-emeraldDeep border border-goldPrimary/40 text-right font-black text-goldBright placeholder-textMute" />
+                <input id="f-rev-prev" type="number" step="1" placeholder="上期" oninput="recomputeStatements()" class="col-span-2 px-1.5 py-1 rounded bg-emeraldDeep border border-goldPrimary/20 text-right text-textSub placeholder-textMute" />
+                <span id="d-rev" class="col-span-2 text-right font-bold text-textSub num-tabular">--</span>
+              </div>
+
+              <div class="grid grid-cols-12 gap-1.5 items-center p-2 rounded-lg bg-obsidian/85 border border-goldPrimary/20">
+                <label for="f-cogs-cur" class="col-span-5 text-textSub">減：營業成本</label>
+                <input id="f-cogs-cur" type="number" step="1" placeholder="待輸入" oninput="recomputeStatements()" class="col-span-3 px-2 py-1 rounded bg-emeraldDeep border border-goldPrimary/30 text-right font-bold text-textPure placeholder-textMute" />
+                <input id="f-cogs-prev" type="number" step="1" placeholder="上期" oninput="recomputeStatements()" class="col-span-2 px-1.5 py-1 rounded bg-emeraldDeep border border-goldPrimary/20 text-right text-textSub placeholder-textMute" />
+                <span id="d-cogs" class="col-span-2 text-right font-bold text-textSub num-tabular">--</span>
+              </div>
+
+              <div class="p-2.5 rounded-lg bg-emeraldHover/90 border border-goldPrimary/50 flex items-center justify-between">
+                <div>
+                  <span class="font-black text-goldBright block">營業毛利（自動計算）</span>
+                  <span id="r-gm" class="text-[11px] font-bold text-textSub">毛利率：0.0%</span>
+                </div>
+                <div class="text-right num-tabular">
+                  <div id="v-gm" class="font-black text-goldBright text-sm">0 元</div>
+                  <div id="d-gm" class="text-[11px] font-bold text-textSub">較上期：--</div>
+                </div>
+              </div>
+
+              <div class="grid grid-cols-12 gap-1.5 items-center p-2 rounded-lg bg-obsidian/85 border border-goldPrimary/20">
+                <label for="f-opex-cur" class="col-span-5 text-textSub">減：營業費用</label>
+                <input id="f-opex-cur" type="number" step="1" placeholder="待輸入" oninput="recomputeStatements()" class="col-span-3 px-2 py-1 rounded bg-emeraldDeep border border-goldPrimary/30 text-right font-bold text-textPure placeholder-textMute" />
+                <input id="f-opex-prev" type="number" step="1" placeholder="上期" oninput="recomputeStatements()" class="col-span-2 px-1.5 py-1 rounded bg-emeraldDeep border border-goldPrimary/20 text-right text-textSub placeholder-textMute" />
+                <span id="d-opex" class="col-span-2 text-right font-bold text-textSub num-tabular">--</span>
+              </div>
+
+              <div class="p-2.5 rounded-lg bg-emeraldHover/90 border border-auditGreen/50 flex items-center justify-between">
+                <div>
+                  <span class="font-black text-auditGreen block">營業利益（自動計算）</span>
+                  <span id="r-op" class="text-[11px] font-bold text-textSub">營業利益率：0.0%</span>
+                </div>
+                <div class="text-right num-tabular">
+                  <div id="v-op" class="font-black text-auditGreen text-sm">0 元</div>
+                  <div id="d-op" class="text-[11px] font-bold text-textSub">較上期：--</div>
+                </div>
+              </div>
+
+              <div class="grid grid-cols-12 gap-1.5 items-center p-2 rounded-lg bg-obsidian/85 border border-goldPrimary/20">
+                <label for="f-nonop-cur" class="col-span-5 text-textSub">加（減）：業外收支</label>
+                <input id="f-nonop-cur" type="number" step="1" placeholder="待輸入" oninput="recomputeStatements()" class="col-span-3 px-2 py-1 rounded bg-emeraldDeep border border-goldPrimary/30 text-right font-bold text-textPure placeholder-textMute" />
+                <input id="f-nonop-prev" type="number" step="1" placeholder="上期" oninput="recomputeStatements()" class="col-span-2 px-1.5 py-1 rounded bg-emeraldDeep border border-goldPrimary/20 text-right text-textSub placeholder-textMute" />
+                <span id="d-nonop" class="col-span-2 text-right font-bold text-textSub num-tabular">--</span>
+              </div>
+
+              <div class="p-2 rounded-lg bg-emeraldDeep border border-goldPrimary/30 flex items-center justify-between">
+                <span class="font-bold text-textSub">稅前淨利</span>
+                <span id="v-ebt" class="font-black text-textPure num-tabular">0 元</span>
+              </div>
+
+              <div class="grid grid-cols-12 gap-1.5 items-center p-2 rounded-lg bg-obsidian/85 border border-goldPrimary/20">
+                <label for="f-tax-cur" class="col-span-5 text-textSub">減：所得稅</label>
+                <input id="f-tax-cur" type="number" step="1" placeholder="待輸入" oninput="recomputeStatements()" class="col-span-3 px-2 py-1 rounded bg-emeraldDeep border border-goldPrimary/30 text-right font-bold text-textPure placeholder-textMute" />
+                <input id="f-tax-prev" type="number" step="1" placeholder="上期" oninput="recomputeStatements()" class="col-span-2 px-1.5 py-1 rounded bg-emeraldDeep border border-goldPrimary/20 text-right text-textSub placeholder-textMute" />
+                <span id="d-tax" class="col-span-2 text-right font-bold text-textSub num-tabular">--</span>
+              </div>
+
+              <div class="p-3 rounded-xl bg-goldPrimary/15 border border-goldPrimary flex items-center justify-between">
+                <div>
+                  <span class="font-black text-goldBright text-sm block">稅後淨利（自動計算）</span>
+                  <span id="r-net" class="text-[11px] font-bold text-textPure">稅後淨利率：0.0%</span>
+                </div>
+                <div class="text-right num-tabular">
+                  <div id="v-net" class="font-black text-goldBright text-base">0 元</div>
+                  <div id="d-net" class="text-[11px] font-bold text-goldBright">較上期：--</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 卡片二：資產負債表 -->
+          <div id="card-statement-balance" class="exec-card rounded-2xl p-5 space-y-3">
+            <div class="flex items-center justify-between pb-3 border-b border-goldPrimary/30">
+              <div>
+                <div class="text-xs font-bold text-goldPrimary">財務卡片二</div>
+                <h2 class="text-lg font-black text-textPure">資產負債表</h2>
+              </div>
+              <div class="text-right text-[11px] font-bold">
+                <div id="bs-eq-badge" class="text-auditGreen">平衡檢核：待輸入</div>
+                <div class="text-textSub">流動比率 ／ 資產負債率</div>
+              </div>
+            </div>
+
+            <div class="space-y-2 text-xs">
+              <div class="text-[11px] font-black text-auditGreen">流動資產明細</div>
+              <div class="grid grid-cols-2 gap-2">
+                <div class="p-2 rounded-lg bg-obsidian/85 border border-goldPrimary/20 flex items-center justify-between gap-1">
+                  <label for="b-cash" class="text-textSub">現金及約當現金</label>
+                  <input id="b-cash" type="number" step="1" placeholder="待輸入" oninput="recomputeStatements()" class="w-24 px-2 py-1 rounded bg-emeraldDeep border border-goldPrimary/35 text-right font-bold text-textPure placeholder-textMute" />
+                </div>
+                <div class="p-2 rounded-lg bg-obsidian/85 border border-goldPrimary/20 flex items-center justify-between gap-1">
+                  <label for="b-ar" class="text-textSub">應收帳款</label>
+                  <input id="b-ar" type="number" step="1" placeholder="待輸入" oninput="recomputeStatements()" class="w-24 px-2 py-1 rounded bg-emeraldDeep border border-goldPrimary/35 text-right font-bold text-textPure placeholder-textMute" />
+                </div>
+                <div class="p-2 rounded-lg bg-obsidian/85 border border-goldPrimary/20 flex items-center justify-between gap-1">
+                  <label for="b-inv" class="text-textSub">存貨</label>
+                  <input id="b-inv" type="number" step="1" placeholder="待輸入" oninput="recomputeStatements()" class="w-24 px-2 py-1 rounded bg-emeraldDeep border border-goldPrimary/35 text-right font-bold text-textPure placeholder-textMute" />
+                </div>
+                <div class="p-2 rounded-lg bg-obsidian/85 border border-goldPrimary/20 flex items-center justify-between gap-1">
+                  <label for="b-oca" class="text-textSub">其他流動資產</label>
+                  <input id="b-oca" type="number" step="1" placeholder="待輸入" oninput="recomputeStatements()" class="w-24 px-2 py-1 rounded bg-emeraldDeep border border-goldPrimary/35 text-right font-bold text-textPure placeholder-textMute" />
+                </div>
+              </div>
+
+              <div class="p-2 rounded-lg bg-obsidian/85 border border-goldPrimary/20 flex items-center justify-between">
+                <label for="b-nca" class="text-textPure font-bold">非流動資產</label>
+                <input id="b-nca" type="number" step="1" placeholder="待輸入" oninput="recomputeStatements()" class="w-32 px-2 py-1 rounded bg-emeraldDeep border border-goldPrimary/35 text-right font-bold text-textPure placeholder-textMute" />
+              </div>
+
+              <div class="p-2.5 rounded-lg bg-emeraldHover/90 border border-goldPrimary/50 flex items-center justify-between font-black">
+                <span class="text-goldBright">資產總計（流動資產 <span id="v-ca">0</span> 元）</span>
+                <span id="v-assets" class="text-goldBright text-sm num-tabular">0 元</span>
+              </div>
+
+              <div class="text-[11px] font-black text-auditRed pt-1">負債與權益明細</div>
+              <div class="grid grid-cols-2 gap-2">
+                <div class="p-2 rounded-lg bg-obsidian/85 border border-goldPrimary/20 flex items-center justify-between gap-1">
+                  <label for="b-cl" class="text-textSub">流動負債</label>
+                  <input id="b-cl" type="number" step="1" placeholder="待輸入" oninput="recomputeStatements()" class="w-24 px-2 py-1 rounded bg-emeraldDeep border border-goldPrimary/35 text-right font-bold text-textPure placeholder-textMute" />
+                </div>
+                <div class="p-2 rounded-lg bg-obsidian/85 border border-goldPrimary/20 flex items-center justify-between gap-1">
+                  <label for="b-ltd" class="text-textSub">長期負債</label>
+                  <input id="b-ltd" type="number" step="1" placeholder="待輸入" oninput="recomputeStatements()" class="w-24 px-2 py-1 rounded bg-emeraldDeep border border-goldPrimary/35 text-right font-bold text-textPure placeholder-textMute" />
+                </div>
+              </div>
+
+              <div class="p-2 rounded-lg bg-emeraldDeep border border-auditRed/40 flex items-center justify-between font-bold">
+                <span class="text-auditRed">負債總計</span>
+                <span id="v-liab" class="text-auditRed num-tabular">0 元</span>
+              </div>
+
+              <div class="grid grid-cols-2 gap-2">
+                <div class="p-2 rounded-lg bg-obsidian/85 border border-goldPrimary/20 flex items-center justify-between gap-1">
+                  <label for="b-cap" class="text-textSub">股本</label>
+                  <input id="b-cap" type="number" step="1" placeholder="待輸入" oninput="recomputeStatements()" class="w-24 px-2 py-1 rounded bg-emeraldDeep border border-goldPrimary/35 text-right font-bold text-textPure placeholder-textMute" />
+                </div>
+                <div class="p-2 rounded-lg bg-obsidian/85 border border-goldPrimary/20 flex items-center justify-between gap-1">
+                  <label for="b-re" class="text-textSub">保留盈餘</label>
+                  <input id="b-re" type="number" step="1" placeholder="待輸入" oninput="recomputeStatements()" class="w-24 px-2 py-1 rounded bg-emeraldDeep border border-goldPrimary/35 text-right font-bold text-textPure placeholder-textMute" />
+                </div>
+              </div>
+
+              <div class="p-2 rounded-lg bg-emeraldDeep border border-auditGreen/40 flex items-center justify-between font-bold">
+                <span class="text-auditGreen">權益總計</span>
+                <span id="v-eq" class="text-auditGreen num-tabular">0 元</span>
+              </div>
+
+              <div class="grid grid-cols-2 gap-2 pt-1">
+                <div class="p-2.5 rounded-xl bg-goldPrimary/10 border border-goldPrimary/45">
+                  <span class="text-[11px] text-textSub block">流動比率</span>
+                  <strong id="r-curr" class="text-sm font-black text-goldBright num-tabular">0.0%</strong>
+                </div>
+                <div class="p-2.5 rounded-xl bg-goldPrimary/10 border border-goldPrimary/45">
+                  <span class="text-[11px] text-textSub block">資產負債率</span>
+                  <strong id="r-debt" class="text-sm font-black text-goldBright num-tabular">0.0%</strong>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 卡片三：現金流量表 -->
+          <div id="card-statement-cashflow" class="exec-card rounded-2xl p-5 space-y-3">
+            <div class="flex items-center justify-between pb-3 border-b border-goldPrimary/30">
+              <div>
+                <div class="text-xs font-bold text-goldPrimary">財務卡片三</div>
+                <h2 class="text-lg font-black text-textPure">現金流量表</h2>
+              </div>
+              <div class="text-right text-[11px] font-bold text-auditGreen">
+                <div>安全邊際評估</div>
+                <div class="text-textSub">自由現金流即時計算</div>
+              </div>
+            </div>
+
+            <div class="space-y-2.5 text-xs">
+              <div class="p-2.5 rounded-lg bg-obsidian/85 border border-auditGreen/35 flex items-center justify-between gap-2">
+                <label for="c-op" class="font-bold text-auditGreen">營業活動現金流量</label>
+                <input id="c-op" type="number" step="1" placeholder="待輸入" oninput="recomputeStatements()" class="w-32 px-2.5 py-1 rounded bg-emeraldDeep border border-auditGreen/45 text-right font-black text-auditGreen placeholder-textMute" />
+              </div>
+
+              <div class="p-2.5 rounded-lg bg-obsidian/85 border border-goldPrimary/20 flex items-center justify-between gap-2">
+                <label for="c-inv" class="text-textPure">投資活動現金流量</label>
+                <input id="c-inv" type="number" step="1" placeholder="待輸入" oninput="recomputeStatements()" class="w-32 px-2.5 py-1 rounded bg-emeraldDeep border border-goldPrimary/35 text-right font-bold text-textPure placeholder-textMute" />
+              </div>
+
+              <div class="p-2.5 rounded-lg bg-obsidian/85 border border-goldPrimary/20 flex items-center justify-between gap-2">
+                <label for="c-fin" class="text-textPure">籌資活動現金流量</label>
+                <input id="c-fin" type="number" step="1" placeholder="待輸入" oninput="recomputeStatements()" class="w-32 px-2.5 py-1 rounded bg-emeraldDeep border border-goldPrimary/35 text-right font-bold text-textPure placeholder-textMute" />
+              </div>
+
+              <div class="p-3 rounded-xl bg-emeraldHover/90 border border-goldPrimary/50 flex items-center justify-between font-black">
+                <span class="text-goldBright">本期現金淨增減</span>
+                <span id="v-cfnet" class="text-goldBright text-sm num-tabular">0 元</span>
+              </div>
+
+              <div class="grid grid-cols-1 gap-2.5 pt-1">
+                <div class="p-3 rounded-xl bg-goldPrimary/15 border border-goldPrimary flex items-center justify-between">
+                  <div>
+                    <span class="font-black text-goldBright block">自由現金流</span>
+                    <span class="text-[11px] text-textSub">營業活動現金流量扣除資本支出</span>
+                  </div>
+                  <span id="v-fcf" class="text-base font-black text-goldBright num-tabular">0 元</span>
+                </div>
+
+                <div class="p-3 rounded-xl bg-obsidian/90 border border-auditGreen/40 flex items-center justify-between">
+                  <div>
+                    <span class="font-black text-auditGreen block">現金流安全邊際評估</span>
+                    <span id="v-cf-health-note" class="text-[11px] text-textSub">待匯入損益與現金流數據</span>
+                  </div>
+                  <span id="v-cf-health" class="text-sm font-black text-auditGreen num-tabular">待檢核</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 智能財務診斷引擎輸出區 -->
+      <section class="exec-card-gold rounded-2xl p-6 sm:p-7">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-4 mb-5 border-b border-goldPrimary/35">
+          <div>
+            <div class="text-xs font-black text-goldBright mb-1">智能財務診斷引擎｜三大報表交叉勾稽審計</div>
+            <h2 class="text-xl sm:text-2xl font-black text-textPure">獲利結構診斷・成本費用異常警示・現金流安全邊際・行動指令</h2>
+          </div>
+
+          <div class="no-print flex flex-wrap items-center gap-2.5">
+            <button type="button" onclick="transferToReverseSimulator()"
+              class="px-4 py-2.5 rounded-xl bg-gradient-to-r from-goldPrimary to-goldBright text-obsidian font-black text-xs shadow-lg hover:brightness-105 transition-all cursor-pointer">
+              一鍵匯入目標倒推分析套件 ➔
+            </button>
+            <button type="button" onclick="transferProfitToBonusPool()"
+              class="px-4 py-2.5 rounded-xl bg-emeraldCard hover:bg-emeraldHover border border-goldPrimary/70 text-goldBright font-black text-xs shadow transition-all cursor-pointer">
+              一鍵將稅後淨利匯入年度分紅試算 ➔
+            </button>
+          </div>
+        </div>
+
+        <div id="diagnosis-container"></div>
+      </section>
+    </div>
+
+    <!-- ======================================================================
+         分頁三：三、目標倒推分析套件
+         ====================================================================== -->
+    <div id="panel-simulator" class="page-panel max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
+
+      <section class="pt-3 border-b border-goldPrimary/30 pb-5 flex flex-col lg:flex-row lg:items-end justify-between gap-4">
+        <div>
+          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emeraldCard border border-goldPrimary/50 text-xs font-bold text-goldBright mb-2">
+            動態六階倒推向量流程圖與結構化執行定義卡生成控制台
+          </div>
+          <h1 class="text-3xl sm:text-4xl font-black text-textPure">
+            三、目標倒推<span class="gold-text-grad">分析套件</span>
+          </h1>
+        </div>
+
+        <div class="no-print flex flex-wrap items-center gap-2">
+          <button type="button" onclick="resetSimulatorForm()"
+            class="px-3.5 py-2 rounded-xl bg-obsidian hover:bg-emeraldDeep border border-goldPrimary/35 text-xs font-bold text-textSub hover:text-textPure transition-all cursor-pointer">
+            清空所有欄位
+          </button>
+        </div>
+      </section>
+
+      <!-- 四大預設戰略選項快捷帶入列 -->
+      <section class="no-print exec-card rounded-2xl p-4 sm:p-5 space-y-3">
+        <div class="text-xs font-black text-goldBright">四大預設戰略選項（點擊載入戰略架構並啟動六階倒推演算）</div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+          <button type="button" onclick="applyStrategyPreset(0)"
+            class="p-3 rounded-xl bg-obsidian/90 hover:bg-emeraldHover border border-goldPrimary/40 hover:border-goldBright text-left transition-all cursor-pointer">
+            <div class="text-[11px] font-bold text-goldPrimary mb-0.5">戰略選項一</div>
+            <div class="text-xs sm:text-sm font-black text-textPure">建立二十二店數位化管理系統</div>
+          </button>
+          <button type="button" onclick="applyStrategyPreset(1)"
+            class="p-3 rounded-xl bg-obsidian/90 hover:bg-emeraldHover border border-goldPrimary/40 hover:border-goldBright text-left transition-all cursor-pointer">
+            <div class="text-[11px] font-bold text-goldPrimary mb-0.5">戰略選項二</div>
+            <div class="text-xs sm:text-sm font-black text-textPure">降低門市管理成本</div>
+          </button>
+          <button type="button" onclick="applyStrategyPreset(2)"
+            class="p-3 rounded-xl bg-obsidian/90 hover:bg-emeraldHover border border-goldPrimary/40 hover:border-goldBright text-left transition-all cursor-pointer">
+            <div class="text-[11px] font-bold text-goldPrimary mb-0.5">戰略選項三</div>
+            <div class="text-xs sm:text-sm font-black text-textPure">提升跨店營運效率</div>
+          </button>
+          <button type="button" onclick="applyStrategyPreset(3)"
+            class="p-3 rounded-xl bg-obsidian/90 hover:bg-emeraldHover border border-goldPrimary/40 hover:border-goldBright text-left transition-all cursor-pointer">
+            <div class="text-[11px] font-bold text-goldPrimary mb-0.5">戰略選項四</div>
+            <div class="text-xs sm:text-sm font-black text-textPure">建立企業人才培育制度</div>
+          </button>
+        </div>
+      </section>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+        <!-- 左側策略參數設定控制台（5 欄） -->
+        <form id="reverse-sim-form" onsubmit="event.preventDefault(); executeReverseCalculation();" class="lg:col-span-5 exec-card rounded-2xl p-5 sm:p-6 space-y-4">
+          <div class="flex items-center justify-between pb-3 border-b border-goldPrimary/25">
+            <h2 class="text-base sm:text-lg font-black text-textPure">策略參數設定控制台</h2>
+            <span id="sim-source-indicator" class="text-[11px] font-bold px-2.5 py-0.5 rounded bg-emeraldCard text-goldBright border border-goldPrimary/40">
+              手動設定參數
+            </span>
+          </div>
+
+          <div>
+            <label for="s-goal" class="block text-xs font-black text-goldBright mb-1.5">一、最終獲利目標 *</label>
+            <input id="s-goal" type="text" required
+              placeholder="輸入最終獲利目標與量化驗收指標"
+              class="w-full px-3.5 py-2.5 rounded-xl bg-obsidian border border-goldPrimary/40 focus:border-goldBright focus:outline-none text-sm text-textPure placeholder-textMute" />
+          </div>
+
+          <div>
+            <label for="s-deadline" class="block text-xs font-black text-goldBright mb-1.5">二、預計完成時間 *</label>
+            <input id="s-deadline" type="text" required
+              placeholder="輸入總推進週期或最終驗收死線"
+              class="w-full px-3.5 py-2.5 rounded-xl bg-obsidian border border-goldPrimary/40 focus:border-goldBright focus:outline-none text-sm text-textPure placeholder-textMute" />
+          </div>
+
+          <div>
+            <label for="s-gaps" class="block text-xs font-black text-textPure mb-1.5">三、目前存在問題（每行一項） *</label>
+            <textarea id="s-gaps" rows="3" required
+              placeholder="輸入當前毛利結構、費用異常或門市營運缺口，或由第二分頁一鍵匯入"
+              class="w-full px-3.5 py-2.5 rounded-xl bg-obsidian border border-goldPrimary/40 focus:border-goldBright focus:outline-none text-sm text-textPure placeholder-textMute leading-relaxed"></textarea>
+          </div>
+
+          <div>
+            <label for="s-resources" class="block text-xs font-black text-textPure mb-1.5">四、所需配置資源 *</label>
+            <textarea id="s-resources" rows="2" required
+              placeholder="輸入專案當責人、預算上限、督導審計制度與年度分紅激勵機制"
+              class="w-full px-3.5 py-2.5 rounded-xl bg-obsidian border border-goldPrimary/40 focus:border-goldBright focus:outline-none text-sm text-textPure placeholder-textMute leading-relaxed"></textarea>
+          </div>
+
+          <div>
+            <div class="flex items-center justify-between mb-1.5">
+              <label class="block text-xs font-black text-textPure">五、階段性里程碑（可自由增刪節點） *</label>
+              <button type="button" onclick="addMilestoneRow()"
+                class="px-2.5 py-1 rounded-lg bg-emeraldCard hover:bg-emeraldHover border border-goldPrimary/50 text-[11px] font-black text-goldBright cursor-pointer">
+                ＋ 新增里程碑節點
+              </button>
+            </div>
+            <div id="milestones-list-container" class="space-y-2"></div>
+          </div>
+
+          <div class="pt-2 flex flex-wrap gap-2.5">
+            <button type="submit"
+              class="flex-1 py-3 px-4 rounded-xl bg-gradient-to-r from-goldPrimary via-goldBright to-goldPrimary text-obsidian font-black text-sm shadow-lg hover:brightness-105 transition-all cursor-pointer">
+              啟動結果倒推演算
+            </button>
+            <button type="button" onclick="copyCompleteCommand()"
+              class="py-3 px-4 rounded-xl bg-emeraldCard hover:bg-emeraldHover border border-goldPrimary/60 text-xs font-black text-goldBright transition-all cursor-pointer">
+              一鍵複製完整執行指令
+            </button>
+          </div>
+        </form>
+
+        <!-- 右側動態六階倒推向量流程圖與結構化執行定義卡（7 欄） -->
+        <div class="lg:col-span-7 exec-card-gold rounded-2xl p-5 sm:p-6">
+          <div class="flex flex-wrap items-center justify-between gap-3 pb-4 mb-5 border-b border-goldPrimary/35">
+            <div>
+              <div class="text-xs font-bold text-goldBright">動態六階倒推向量流程圖與結構化執行定義卡</div>
+              <h2 id="sim-result-title" class="text-lg sm:text-xl font-black text-textPure mt-0.5">待設定策略參數並啟動結果倒推演算</h2>
+            </div>
+
+            <button type="button" onclick="triggerPrintReport()"
+              class="no-print px-3.5 py-2 rounded-lg bg-emeraldDeep hover:bg-emeraldCard border border-goldPrimary/50 text-xs font-black text-goldBright transition-all cursor-pointer">
+              白底審計列印輸出
+            </button>
+          </div>
+
+          <div id="sim-output-area">
+            <div class="rounded-xl bg-obsidian/90 border border-goldPrimary/30 p-8 text-center">
+              <div class="text-sm font-black text-goldBright mb-1">待啟動結果倒推演算</div>
+              <p class="text-xs text-textSub">請點選上方四大預設戰略選項，或於左側輸入最終獲利目標、預計完成時間、目前存在問題、所需配置資源與階段性里程碑後點擊「啟動結果倒推演算」。</p>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- ======================================================================
+         分頁四：四、門市名冊
+         ====================================================================== -->
+    <div id="panel-stores" class="page-panel max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-7">
+
+      <!-- 頁首 -->
+      <section class="pt-3 border-b border-goldPrimary/30 pb-5 flex flex-col lg:flex-row lg:items-end justify-between gap-4">
+        <div>
+          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emeraldCard border border-goldPrimary/50 text-xs font-bold text-goldBright mb-2">
+            全集團門市組織架構、在職編制與離職狀態即時審計名冊
+          </div>
+          <h1 class="text-3xl sm:text-4xl font-black text-textPure">
+            四、<span class="gold-text-grad">門市名冊</span>
+          </h1>
+        </div>
+
+        <div class="no-print flex flex-wrap items-center gap-2">
+          <button type="button" onclick="downloadStoreRosterTemplate()"
+            class="px-3.5 py-2 rounded-xl bg-emeraldCard hover:bg-emeraldHover border border-goldPrimary/50 text-xs font-black text-goldBright transition-all cursor-pointer">
+            下載名冊匯入範本
+          </button>
+          <button type="button" onclick="document.getElementById('roster-file-input').click()"
+            class="px-3.5 py-2 rounded-xl bg-emeraldCard hover:bg-emeraldHover border border-goldPrimary/65 text-xs font-black text-goldBright transition-all cursor-pointer">
+            電子名冊匯入
+          </button>
+          <input id="roster-file-input" type="file" accept=".xlsx,.xls,.csv,.txt" class="hidden" onchange="handleRosterFileImport(event)" />
+          <button type="button" onclick="exportFullStoreRoster()"
+            class="px-3.5 py-2 rounded-xl bg-gradient-to-r from-goldPrimary to-goldBright text-obsidian text-xs font-black transition-all cursor-pointer">
+            匯出完整門市名冊
+          </button>
+        </div>
+      </section>
+
+      <!-- 頂部總覽儀表卡（四項核心數據） -->
+      <section class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="exec-card-gold rounded-2xl p-5">
+          <div class="text-xs font-bold text-goldBright mb-1">總門市數</div>
+          <div id="roster-kpi-stores" class="text-2xl sm:text-3xl font-black text-textPure num-tabular">22 家</div>
+          <div class="text-[11px] font-bold text-textSub mt-1">支援自由新增、編輯與刪除門市</div>
+        </div>
+
+        <div class="exec-card rounded-2xl p-5">
+          <div class="text-xs font-bold text-textSub mb-1">在冊總人數</div>
+          <div id="roster-kpi-total-staff" class="text-2xl sm:text-3xl font-black text-textPure num-tabular">0 人</div>
+          <div class="text-[11px] font-bold text-textMute mt-1">含在職與已離職全體登錄編制</div>
+        </div>
+
+        <div class="exec-card rounded-2xl p-5">
+          <div class="text-xs font-bold text-auditGreen mb-1">在職人數</div>
+          <div id="roster-kpi-active-staff" class="text-2xl sm:text-3xl font-black text-auditGreen num-tabular">0 人</div>
+          <div class="text-[11px] font-bold text-textSub mt-1">具備年度分紅核發資格</div>
+        </div>
+
+        <div class="exec-card rounded-2xl p-5">
+          <div class="text-xs font-bold text-auditRed mb-1">已離職人數（不予發放分紅）</div>
+          <div id="roster-kpi-resigned-staff" class="text-2xl sm:text-3xl font-black text-auditRed num-tabular">0 人</div>
+          <div class="text-[11px] font-bold text-textSub mt-1">原預估獎金全數併入保留盈餘待分配</div>
+        </div>
+      </section>
+
+      <!-- 門市清單管理與新增區塊 -->
+      <section class="exec-card rounded-2xl p-5 space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-goldPrimary/25">
+          <div>
+            <div class="text-xs font-bold text-goldPrimary">門市架構管理</div>
+            <h2 class="text-lg font-black text-textPure">門市清單（預設建立二十二家門市架構・可自由新增、編輯與刪除）</h2>
+          </div>
+
+          <button type="button" onclick="toggleStoreGridCollapse()"
+            class="no-print px-3 py-1.5 rounded-lg bg-obsidian border border-goldPrimary/40 text-xs font-bold text-goldBright cursor-pointer">
+            <span id="store-grid-toggle-text">收合門市卡片清單</span>
+          </button>
+        </div>
+
+        <!-- ＋ 新增門市表單 -->
+        <form onsubmit="event.preventDefault(); addNewStore();" class="no-print grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-2.5 items-end p-3.5 rounded-xl bg-obsidian/90 border border-goldPrimary/35 text-xs">
+          <div class="lg:col-span-2">
+            <label for="new-store-code" class="block font-bold text-goldBright mb-1">店別代碼 *</label>
+            <input id="new-store-code" type="text" required placeholder="例如：店別-23"
+              class="w-full px-3 py-2 rounded-lg bg-emeraldDeep border border-goldPrimary/35 text-textPure placeholder-textMute focus:outline-none focus:border-goldBright" />
+          </div>
+          <div class="lg:col-span-3">
+            <label for="new-store-name" class="block font-bold text-goldBright mb-1">門市名稱 *</label>
+            <input id="new-store-name" type="text" required placeholder="例如：第 23 店"
+              class="w-full px-3 py-2 rounded-lg bg-emeraldDeep border border-goldPrimary/35 text-textPure placeholder-textMute focus:outline-none focus:border-goldBright" />
+          </div>
+          <div class="lg:col-span-3">
+            <label for="new-store-region" class="block font-bold text-goldBright mb-1">所屬督導區 *</label>
+            <input id="new-store-region" type="text" required placeholder="例如：北區 / 中區 / 南區"
+              class="w-full px-3 py-2 rounded-lg bg-emeraldDeep border border-goldPrimary/35 text-textPure placeholder-textMute focus:outline-none focus:border-goldBright" />
+          </div>
+          <div class="lg:col-span-2">
+            <label for="new-store-status" class="block font-bold text-textSub mb-1">營業狀態</label>
+            <select id="new-store-status"
+              class="w-full px-3 py-2 rounded-lg bg-emeraldDeep border border-goldPrimary/35 text-textPure focus:outline-none">
+              <option value="正常營業">正常營業</option>
+              <option value="籌備中">籌備中</option>
+              <option value="整頓中">整頓中</option>
+            </select>
+          </div>
+          <div class="lg:col-span-2">
+            <button type="submit"
+              class="w-full py-2 px-3 rounded-lg bg-gradient-to-r from-goldPrimary to-goldBright text-obsidian font-black shadow hover:brightness-105 cursor-pointer">
+              ＋ 新增門市
+            </button>
+          </div>
+        </form>
+
+        <!-- 門市卡片矩陣（點擊可篩選下方人員名冊，亦可直接編輯與刪除） -->
+        <div id="stores-cards-wrapper" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3"></div>
+      </section>
+
+      <!-- 人員名冊管理表格 -->
+      <section class="exec-card-gold rounded-2xl p-5 sm:p-6 space-y-4">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3 pb-3 border-b border-goldPrimary/35">
+          <div>
+            <div class="text-xs font-black text-goldBright">人員編制與任職狀態即時管制</div>
+            <h2 class="text-lg sm:text-xl font-black text-textPure">人員名冊管理表格（異動即時同步至年度分紅設定與試算）</h2>
+          </div>
+
+          <!-- 即時篩選器：依門市、任職狀態與關鍵字 -->
+          <div class="no-print flex flex-wrap items-center gap-2">
+            <select id="roster-filter-store" onchange="renderRosterTable()"
+              class="px-3 py-2 rounded-xl bg-obsidian border border-goldPrimary/40 text-xs text-textPure focus:outline-none">
+              <option value="">全部門市篩選</option>
+            </select>
+
+            <div class="flex items-center bg-obsidian p-1 rounded-xl border border-goldPrimary/40">
+              <button type="button" id="status-filter-all" onclick="setEmploymentStatusFilter('all')"
+                class="px-2.5 py-1 rounded-lg text-xs font-black bg-goldPrimary text-obsidian cursor-pointer">
+                全部人員
+              </button>
+              <button type="button" id="status-filter-active" onclick="setEmploymentStatusFilter('active')"
+                class="px-2.5 py-1 rounded-lg text-xs font-bold text-textSub hover:text-textPure cursor-pointer">
+                僅看在職
+              </button>
+              <button type="button" id="status-filter-resigned" onclick="setEmploymentStatusFilter('resigned')"
+                class="px-2.5 py-1 rounded-lg text-xs font-bold text-textSub hover:text-textPure cursor-pointer">
+                僅看已離職
+              </button>
+            </div>
+
+            <input id="roster-search-kw" type="text" oninput="renderRosterTable()"
+              placeholder="搜尋員工編號、姓名、職務..."
+              class="w-44 sm:w-52 px-3 py-2 rounded-xl bg-obsidian border border-goldPrimary/40 text-xs text-textPure placeholder-textMute focus:outline-none focus:border-goldBright" />
+          </div>
+        </div>
+
+        <!-- ＋ 新增人員表單 -->
+        <form onsubmit="event.preventDefault(); addNewEmployee();" class="no-print grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-2.5 items-end p-3.5 rounded-xl bg-obsidian/90 border border-goldPrimary/40 text-xs">
+          <div class="lg:col-span-2">
+            <label for="emp-code-in" class="block font-bold text-goldBright mb-1">員工編號 *</label>
+            <input id="emp-code-in" type="text" required placeholder="輸入員工編號"
+              class="w-full px-3 py-2 rounded-lg bg-emeraldDeep border border-goldPrimary/35 text-textPure placeholder-textMute focus:outline-none focus:border-goldBright" />
+          </div>
+          <div class="lg:col-span-2">
+            <label for="emp-name-in" class="block font-bold text-goldBright mb-1">姓名 *</label>
+            <input id="emp-name-in" type="text" required placeholder="輸入姓名"
+              class="w-full px-3 py-2 rounded-lg bg-emeraldDeep border border-goldPrimary/35 text-textPure placeholder-textMute focus:outline-none focus:border-goldBright" />
+          </div>
+          <div class="lg:col-span-3">
+            <label for="emp-store-in" class="block font-bold text-goldBright mb-1">所屬門市 *</label>
+            <select id="emp-store-in" required
+              class="w-full px-3 py-2 rounded-lg bg-emeraldDeep border border-goldPrimary/35 text-textPure focus:outline-none focus:border-goldBright"></select>
+          </div>
+          <div class="lg:col-span-2">
+            <label for="emp-role-in" class="block font-bold text-goldBright mb-1">職務 *</label>
+            <select id="emp-role-in" required
+              class="w-full px-3 py-2 rounded-lg bg-emeraldDeep border border-goldPrimary/35 text-textPure focus:outline-none focus:border-goldBright"></select>
+          </div>
+          <div class="lg:col-span-1">
+            <label for="emp-years-in" class="block font-bold text-goldBright mb-1">年資（年） *</label>
+            <input id="emp-years-in" type="number" step="0.5" min="0" required value="1"
+              class="w-full px-2.5 py-2 rounded-lg bg-emeraldDeep border border-goldPrimary/35 text-right font-bold text-textPure focus:outline-none focus:border-goldBright" />
+          </div>
+          <div class="lg:col-span-2">
+            <button type="submit"
+              class="w-full py-2 px-3 rounded-lg bg-gradient-to-r from-goldPrimary to-goldBright text-obsidian font-black shadow hover:brightness-105 cursor-pointer">
+              ＋ 新增人員
+            </button>
+          </div>
+        </form>
+
+        <!-- 人員名冊明細資料表 -->
+        <div class="overflow-x-auto rounded-xl border border-goldPrimary/35">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead>
+              <tr class="bg-obsidian border-b border-goldPrimary/40 text-goldBright font-black">
+                <th class="py-3 px-3">員工編號</th>
+                <th class="py-3 px-3">姓名</th>
+                <th class="py-3 px-3">所屬門市</th>
+                <th class="py-3 px-3">職務</th>
+                <th class="py-3 px-3 text-right">年資（年）</th>
+                <th class="py-3 px-3 text-center">任職狀態（一鍵切換）</th>
+                <th class="py-3 px-3 text-center">操作</th>
+              </tr>
+            </thead>
+            <tbody id="roster-employees-tbody" class="divide-y divide-goldPrimary/20 bg-emeraldDeep/85 num-tabular"></tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+
+    <!-- ======================================================================
+         分頁五：五、年度分紅設定與試算
+         ====================================================================== -->
+    <div id="panel-bonus" class="page-panel max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
+
+      <section class="pt-3 border-b border-goldPrimary/30 pb-5 flex flex-col lg:flex-row lg:items-end justify-between gap-4">
+        <div>
+          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emeraldCard border border-goldPrimary/50 text-xs font-bold text-goldBright mb-2">
+            保留盈餘提撥審計・已離職人員不發放獎金全數併入保留盈餘待分配・金額單位：新台幣元
+          </div>
+          <h1 class="text-3xl sm:text-4xl font-black text-textPure">
+            五、年度分紅<span class="gold-text-grad">設定與試算</span>
+          </h1>
+        </div>
+
+        <div class="no-print flex flex-wrap items-center gap-2">
+          <button type="button" onclick="exportBonusDistributionSheet()"
+            class="px-4 py-2.5 rounded-xl bg-emeraldCard hover:bg-emeraldHover border border-goldPrimary/65 text-xs font-black text-goldBright transition-all cursor-pointer flex items-center gap-1.5">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+            <span>匯出分紅審計試算表</span>
+          </button>
+          <button type="button" onclick="triggerPrintReport()"
+            class="px-4 py-2.5 rounded-xl bg-gradient-to-r from-goldPrimary to-goldBright text-obsidian text-xs font-black transition-all cursor-pointer">
+            白底審計列印輸出
+          </button>
+        </div>
+      </section>
+
+      <!-- 一、頂部財務基數與保留盈餘設定區 -->
+      <section class="exec-card-gold rounded-2xl p-5 sm:p-6 space-y-5">
+        <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-goldPrimary/35">
+          <div>
+            <div class="text-xs font-black text-goldBright">步驟一｜財務基數、分紅保留盈餘提撥比例與年資加權設定</div>
+            <h2 class="text-lg sm:text-xl font-black text-textPure">年度可分配獲利總額與保留盈餘前置提撥控制台</h2>
+          </div>
+          <button type="button" onclick="pullNetProfitFromFinanceTab()"
+            class="no-print px-3.5 py-2 rounded-xl bg-emeraldCard hover:bg-emeraldHover border border-goldPrimary/60 text-xs font-black text-goldBright cursor-pointer">
+            帶入第二分頁之稅後淨利
+          </button>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-5 text-xs">
+          <!-- 1. 年度可分配獲利總額（元） -->
+          <div class="p-4 rounded-xl bg-obsidian/90 border border-goldPrimary/45 space-y-2">
+            <label for="bonus-profit-pool" class="block font-black text-goldBright">一、年度可分配獲利總額（元） *</label>
+            <input id="bonus-profit-pool" type="number" step="1" min="0" value="0" oninput="recomputeBonusSystem()"
+              class="w-full px-3.5 py-2.5 rounded-xl bg-emeraldDeep border border-goldPrimary/60 text-right text-lg font-black text-goldBright focus:outline-none focus:border-goldBright" />
+            <div class="text-[11px] text-textSub">全企業年度稅後獲利總基數（新台幣元）</div>
+          </div>
+
+          <!-- 2. 分紅保留盈餘提撥比例（%） -->
+          <div class="p-4 rounded-xl bg-obsidian/90 border border-goldPrimary/45 space-y-2">
+            <div class="flex items-center justify-between">
+              <label for="bonus-retained-pct-input" class="font-black text-goldBright">二、分紅保留盈餘提撥比例（%） *</label>
+              <div class="flex items-center gap-1">
+                <input id="bonus-retained-pct-input" type="number" step="0.5" min="0" max="100" value="20"
+                  oninput="syncRetainedSliderFromInput(this.value)"
+                  class="w-20 px-2 py-1 rounded-lg bg-emeraldDeep border border-goldPrimary/55 text-right font-black text-goldBright" />
+                <span class="font-black text-goldBright">%</span>
+              </div>
+            </div>
+            <input id="bonus-retained-pct-slider" type="range" step="0.5" min="0" max="100" value="20"
+              oninput="syncRetainedInputFromSlider(this.value)"
+              class="w-full cursor-pointer" />
+            <div class="flex items-center justify-between text-[11px] font-bold pt-0.5 num-tabular">
+              <span class="text-goldPrimary">基礎保留盈餘：<strong id="bonus-base-retained-display" class="text-textPure">0 元</strong></span>
+              <span class="text-auditGreen">可分配分紅總池：<strong id="bonus-distributable-pool-display" class="text-auditGreen">0 元</strong></span>
+            </div>
+          </div>
+
+          <!-- 3. 年資加權係數（每滿一年加成 %） -->
+          <div class="p-4 rounded-xl bg-obsidian/90 border border-goldPrimary/45 space-y-2">
+            <div class="flex items-center justify-between">
+              <label for="bonus-seniority-pct" class="font-black text-textPure">三、年資加權係數（每滿一年加成 %）</label>
+              <button type="button" onclick="setEqualRoleWeightMode()"
+                class="no-print px-2 py-0.5 rounded bg-emeraldCard border border-goldPrimary/40 text-[10px] font-bold text-goldBright cursor-pointer">
+                切換同職等均分（0%）
+              </button>
+            </div>
+            <div class="flex items-center gap-2">
+              <input id="bonus-seniority-pct" type="number" step="1" min="0" value="10" oninput="recomputeBonusSystem()"
+                class="w-28 px-3 py-2 rounded-xl bg-emeraldDeep border border-goldPrimary/45 text-right text-base font-black text-auditGreen focus:outline-none" />
+              <span class="font-bold text-textSub">% ／ 每滿一年</span>
+            </div>
+            <div class="text-[11px] text-textSub">個人權重 ＝ 1 ＋（年資 × 加成比例）；設為 0% 即同職等均分</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 二、頂部四大審計看板（驗證 100% 帳務平衡） -->
+      <section class="space-y-3">
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div class="exec-card rounded-2xl p-5 flex flex-col justify-between">
+            <div class="text-xs font-bold text-textSub">一、年度獲利總基數</div>
+            <div id="audit-kpi-total-base" class="text-2xl sm:text-3xl font-black text-textPure num-tabular my-2">0 元</div>
+            <div class="text-[11px] font-bold text-textMute">全集團可分配稅後獲利總額</div>
+          </div>
+
+          <div class="exec-card rounded-2xl p-5 flex flex-col justify-between">
+            <div class="text-xs font-bold text-auditGreen">二、實際對外發放分紅總額（僅限在職人員）</div>
+            <div id="audit-kpi-actual-payout" class="text-2xl sm:text-3xl font-black text-auditGreen num-tabular my-2">0 元</div>
+            <div id="audit-kpi-active-note" class="text-[11px] font-bold text-textSub">在職核發人數：0 人</div>
+          </div>
+
+          <div class="exec-card rounded-2xl p-5 flex flex-col justify-between border-auditRed/55">
+            <div class="text-xs font-bold text-auditRed">三、已離職人員預估金額（不發放・全數攔截回收）</div>
+            <div id="audit-kpi-resigned-intercept" class="text-2xl sm:text-3xl font-black text-auditRed num-tabular my-2">0 元</div>
+            <div id="audit-kpi-resigned-note" class="text-[11px] font-bold text-textSub">已離職攔截人次：0 人次（全數轉入保留盈餘）</div>
+          </div>
+
+          <div class="exec-card-gold rounded-2xl p-5 flex flex-col justify-between">
+            <div class="text-xs font-black text-goldBright">四、保留盈餘待分配總額</div>
+            <div id="audit-kpi-retained-pending" class="text-2xl sm:text-3xl font-black text-goldBright num-tabular my-2">0 元</div>
+            <div id="audit-kpi-retained-breakdown" class="text-[11px] font-bold text-textPure leading-snug">
+              基礎保留盈餘 0 ＋ 離職回收 0 ＋ 空編餘額 0
+            </div>
+          </div>
+        </div>
+
+        <!-- 100% 帳務平衡驗證橫幅 -->
+        <div id="audit-balance-banner" class="p-3.5 rounded-xl bg-obsidian/95 border border-auditGreen/55 flex flex-wrap items-center justify-between gap-2 text-xs font-black">
+          <span class="text-auditGreen">✓ 帳務平衡審計驗證：實際對外發放分紅總額 ＋ 保留盈餘待分配總額 ＝ 年度獲利總基數（100% 精準勾稽）</span>
+          <span id="audit-balance-equation" class="text-goldBright num-tabular">0 元 ＋ 0 元 ＝ 0 元</span>
+        </div>
+      </section>
+
+      <!-- 三、職務分配比例設定矩陣（十大預設職務 + 自由新增/刪除） -->
+      <section class="exec-card rounded-2xl p-5 sm:p-6 space-y-4">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3 pb-3 border-b border-goldPrimary/25">
+          <div>
+            <div class="text-xs font-bold text-goldPrimary">步驟二｜職務分配比例設定矩陣（佔可分配分紅總池百分比）</div>
+            <h2 class="text-lg sm:text-xl font-black text-textPure">十大核心職務與自訂職務分紅池佔比（%）設定</h2>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <span id="roles-pct-status-badge" class="px-3 py-1.5 rounded-lg text-xs font-black bg-goldPrimary/20 text-goldBright num-tabular">
+              總佔比合計：100.0%
+            </span>
+
+            <div class="no-print flex items-center gap-1.5">
+              <input id="bonus-new-role-name" type="text" placeholder="輸入新職務名稱"
+                class="w-32 sm:w-36 px-3 py-1.5 rounded-xl bg-obsidian border border-goldPrimary/40 text-xs text-textPure placeholder-textMute focus:outline-none focus:border-goldBright" />
+              <input id="bonus-new-role-pct" type="number" step="0.5" min="0" max="100" placeholder="佔比 %"
+                class="w-20 px-2.5 py-1.5 rounded-xl bg-obsidian border border-goldPrimary/40 text-xs text-right font-black text-goldBright placeholder-textMute focus:outline-none" />
+              <button type="button" onclick="addRoleFromBonusPage()"
+                class="px-3.5 py-1.5 rounded-xl bg-gradient-to-r from-goldPrimary to-goldBright text-obsidian text-xs font-black cursor-pointer">
+                ＋ 新增自訂職務
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="overflow-x-auto rounded-xl border border-goldPrimary/30">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead>
+              <tr class="bg-obsidian border-b border-goldPrimary/35 text-textSub font-black">
+                <th class="py-2.5 px-3">序號</th>
+                <th class="py-2.5 px-3">職務名稱（可即時修改）</th>
+                <th class="py-2.5 px-3 text-right">分紅池佔比（%）</th>
+                <th class="py-2.5 px-3 text-right">職務總提撥池（元）</th>
+                <th class="py-2.5 px-3 text-right">在職人數 ／ 已離職人數</th>
+                <th class="py-2.5 px-3 text-right">在職實際核發（元）</th>
+                <th class="py-2.5 px-3 text-right">離職回收歸戶（元）</th>
+                <th class="py-2.5 px-3 text-center">操作</th>
+              </tr>
+            </thead>
+            <tbody id="bonus-roles-tbody" class="divide-y divide-goldPrimary/15 bg-emeraldDeep/75 num-tabular"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- 四、雙視角切換與審計明細總表 -->
+      <section class="exec-card-gold rounded-2xl p-5 sm:p-6 space-y-6">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3 pb-4 border-b border-goldPrimary/35">
+          <div>
+            <div class="text-xs font-black text-goldBright">步驟三｜分紅試算與離職回收審計明細</div>
+            <h2 class="text-xl sm:text-2xl font-black text-textPure">全集團最終整合計算 與 分店別管理試算</h2>
+          </div>
+
+          <div class="no-print flex flex-wrap items-center gap-1.5 bg-obsidian p-1.5 rounded-xl border border-goldPrimary/40">
+            <button type="button" id="bonus-mode-global-btn" onclick="switchBonusViewMode('global')"
+              class="px-4 py-2 rounded-lg text-xs font-black bg-gradient-to-r from-goldPrimary to-goldBright text-obsidian shadow transition-all cursor-pointer">
+              模式一：全集團最終整合計算
+            </button>
+            <button type="button" id="bonus-mode-store-btn" onclick="switchBonusViewMode('store')"
+              class="px-4 py-2 rounded-lg text-xs font-bold text-textSub hover:text-textPure transition-all cursor-pointer">
+              模式二：分店別管理試算
+            </button>
+          </div>
+        </div>
+
+        <!-- 分店別管理試算篩選列（僅在模式二顯示） -->
+        <div id="bonus-store-selector-bar" class="hidden p-3.5 rounded-xl bg-obsidian/90 border border-goldPrimary/45 flex flex-wrap items-center justify-between gap-3">
+          <div class="flex flex-wrap items-center gap-2.5">
+            <label for="bonus-single-store-select" class="text-xs font-black text-goldBright">選擇檢視門市：</label>
+            <select id="bonus-single-store-select" onchange="recomputeBonusSystem()"
+              class="px-3.5 py-2 rounded-xl bg-emeraldDeep border border-goldPrimary/55 text-xs font-black text-textPure focus:outline-none"></select>
+          </div>
+          <div id="bonus-single-store-summary" class="text-xs font-black text-goldBright num-tabular">
+            本門市在職實發：0 元 ｜ 離職回收歸入保留盈餘：0 元
+          </div>
+        </div>
+
+        <!-- 獨立審計表一：已離職人員預估獎金審計明細表（列入保留盈餘待分配） -->
+        <div class="space-y-2.5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h3 class="text-base font-black text-auditRed flex items-center gap-2">
+              <span class="w-2.5 h-2.5 rounded-full bg-auditRed"></span>
+              <span>已離職人員預估獎金審計明細表（不予發放・全數列入保留盈餘待分配）</span>
+            </h3>
+            <span id="resigned-audit-subtotal-badge" class="text-xs font-black text-auditRed num-tabular">
+              已離職攔截歸戶小計：0 元
+            </span>
+          </div>
+
+          <div class="overflow-x-auto rounded-xl border border-auditRed/45">
+            <table class="w-full text-left border-collapse text-xs">
+              <thead>
+                <tr class="bg-obsidian border-b border-auditRed/40 text-auditRed font-black">
+                  <th class="py-2.5 px-3">員工編號</th>
+                  <th class="py-2.5 px-3">姓名</th>
+                  <th class="py-2.5 px-3">原屬門市</th>
+                  <th class="py-2.5 px-3">原任職務</th>
+                  <th class="py-2.5 px-3 text-right">年資</th>
+                  <th class="py-2.5 px-3 text-right">原預估分紅金額（元）</th>
+                  <th class="py-2.5 px-3 text-right">實際發放金額</th>
+                  <th class="py-2.5 px-3">審計歸戶去向</th>
+                </tr>
+              </thead>
+              <tbody id="resigned-audit-tbody" class="divide-y divide-auditRed/20 bg-emeraldDeep/80 num-tabular"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- 獨立審計表二：全體人員分紅試算與實發明細表 -->
+        <div class="space-y-2.5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h3 id="all-staff-bonus-table-title" class="text-base font-black text-goldBright">
+              全體人員分紅試算與實發明細表（全集團最終整合明細）
+            </h3>
+            <span id="active-payout-subtotal-badge" class="text-xs font-black text-auditGreen num-tabular">
+              在職人員實際對外發放總計：0 元
+            </span>
+          </div>
+
+          <div class="overflow-x-auto rounded-xl border border-goldPrimary/35">
+            <table class="w-full text-left border-collapse text-xs">
+              <thead>
+                <tr class="bg-obsidian border-b border-goldPrimary/40 text-goldBright font-black">
+                  <th class="py-3 px-3">員工編號</th>
+                  <th class="py-3 px-3">姓名</th>
+                  <th class="py-3 px-3">所屬門市</th>
+                  <th class="py-3 px-3">職務</th>
+                  <th class="py-3 px-3 text-right">年資</th>
+                  <th class="py-3 px-3 text-center">任職狀態</th>
+                  <th class="py-3 px-3 text-right">個人權重</th>
+                  <th class="py-3 px-3 text-right">原預估分紅（元）</th>
+                  <th class="py-3 px-3 text-right">實際對外發放（元）</th>
+                  <th class="py-3 px-3 text-right">轉入保留盈餘待分配（元）</th>
+                </tr>
+              </thead>
+              <tbody id="all-staff-bonus-tbody" class="divide-y divide-goldPrimary/20 bg-emeraldDeep/85 num-tabular"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </div>
+
+  </main>
+
+  <script>
+    // ========================================================================
+    // 1. 全域狀態儲存鍵值、純繁體中文提示與五大分頁切換引擎
+    // ========================================================================
+    const STORAGE_STORES_KEY = 'exec_audit_stores_v2';
+    const STORAGE_EMPLOYEES_KEY = 'exec_audit_employees_v2';
+    const STORAGE_ROLES_KEY = 'exec_audit_roles_v2';
+
+    function escapeStr(s) {
+      const d = document.createElement('div');
+      d.textContent = String(s == null ? '' : s);
+      return d.innerHTML;
+    }
+
+    function pushNotify(msg) {
+      const stack = document.getElementById('notify-stack');
+      if (!stack) return;
+      const el = document.createElement('div');
+      el.className = 'pointer-events-auto px-4 py-3 rounded-xl bg-emeraldCard/95 backdrop-blur-md border border-goldPrimary text-goldBright shadow-2xl text-xs sm:text-sm font-black flex items-center gap-2.5 transition-all duration-300 translate-y-2 opacity-0';
+      el.innerHTML = `<span class="w-2 h-2 rounded-full bg-goldPrimary shrink-0"></span><span>${escapeStr(msg)}</span>`;
+      stack.appendChild(el);
+      requestAnimationFrame(() => el.classList.remove('translate-y-2', 'opacity-0'));
+      setTimeout(() => {
+        el.classList.add('translate-y-2', 'opacity-0');
+        setTimeout(() => el.remove(), 300);
+      }, 3000);
+    }
+
+    function switchPage(pageKey) {
+      const pages = ['strategy', 'finance', 'simulator', 'stores', 'bonus'];
+      if (!pages.includes(pageKey)) return;
+
+      pages.forEach(key => {
+        const panel = document.getElementById(`panel-${key}`);
+        const deskBtn = document.getElementById(`nav-desk-${key}`);
+        const mobBtn = document.getElementById(`nav-mob-${key}`);
+
+        if (panel) {
+          if (key === pageKey) panel.classList.add('active');
+          else panel.classList.remove('active');
+        }
+
+        if (deskBtn) {
+          deskBtn.className = (key === pageKey)
+            ? 'px-3 py-2 rounded-lg text-xs font-black bg-gradient-to-r from-goldPrimary to-goldBright text-obsidian shadow transition-all cursor-pointer'
+            : 'px-3 py-2 rounded-lg text-xs font-bold text-textSub hover:text-textPure transition-all cursor-pointer';
+        }
+
+        if (mobBtn) {
+          const spanClass = (key === 'bonus') ? ' col-span-2 sm:col-span-1' : '';
+          mobBtn.className = (key === pageKey)
+            ? `py-1.5 px-2 rounded-lg text-[11px] font-black bg-gradient-to-r from-goldPrimary to-goldBright text-obsidian text-center transition-all cursor-pointer${spanClass}`
+            : `py-1.5 px-2 rounded-lg text-[11px] font-bold bg-emeraldCard text-textSub border border-goldPrimary/25 text-center transition-all cursor-pointer${spanClass}`;
+        }
+      });
+
+      if (pageKey === 'stores') {
+        renderStoreRosterModule();
+      } else if (pageKey === 'bonus') {
+        recomputeBonusSystem();
+      }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function toggleFullscreenMode() {
+      if (!document.fullscreenElement) {
+        document.documentElement.requestFullscreen().then(() => {
+          const btnText = document.getElementById('fullscreen-btn-text');
+          if (btnText) btnText.textContent = '退出全螢幕';
+        }).catch(() => {
+          pushNotify('請使用系統視窗全螢幕功能鍵切換');
+        });
+      } else {
+        document.exitFullscreen().then(() => {
+          const btnText = document.getElementById('fullscreen-btn-text');
+          if (btnText) btnText.textContent = '全螢幕展示';
+        });
+      }
+    }
+
+    document.addEventListener('fullscreenchange', () => {
+      const txt = document.getElementById('fullscreen-btn-text');
+      if (txt) txt.textContent = document.fullscreenElement ? '退出全螢幕' : '全螢幕展示';
+    });
+
+    function triggerPrintReport() {
+      window.print();
+    }
+
+    function copyToClipboard(text, msg) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        pushNotify(msg);
+      } catch (err) {
+        pushNotify('複製失敗，請手動選取內容複製');
+      }
+      document.body.removeChild(ta);
+    }
+
+    // ========================================================================
+    // 2. 分頁一：一、經營策略執行總綱（雙軌對照、逆向控制軸、管理準則）
+    // ========================================================================
+    const decisionNodeSpecs = {
+      A: [
+        {
+          tag: '軌道甲｜廢除模式節點一',
+          title: '現在發生問題',
+          def: '未設定事前毛利與費用警戒線，僅在門市虧損、客訴或資金短缺浮現後才被動介入。',
+          input: '現場突發異常報告與客戶抱怨。',
+          output: '碎片化臨時應變處置，無財務損益審計評估。',
+          gate: '失去經營主導權，決策節奏完全受制於外部異常。'
+        },
+        {
+          tag: '軌道甲｜廢除模式節點二',
+          title: '解決眼前問題',
+          def: '採取臨時加班與局部補洞平息表面狀況，未修正定價結構、採購成本或標準作業程序。',
+          input: '單一異常現象與主管個人過往經驗。',
+          output: '一次性臨時補救措施，耗用大量高薪管理工時。',
+          gate: '表面平息事件，實則直接侵蝕當期營業毛利。'
+        },
+        {
+          tag: '軌道甲｜廢除模式節點三',
+          title: '遇到下一個問題',
+          def: '同類營運異常於各門市反覆出現，人力與預算隨突發事件四處救火耗損。',
+          input: '未根除之制度漏洞與無序調度需求。',
+          output: '跨門市人力疲乏、管銷費用率持續攀升。',
+          gate: '資源投入與稅後淨利產出完全脫鉤。'
+        },
+        {
+          tag: '軌道甲｜廢除模式節點四',
+          title: '被事務推著走',
+          def: '期末結算三大報表時，呈現營收規模擴大但毛利率下滑、淨利停滯或資金吃緊之結果。',
+          input: '無序累積之營運費用與未控管之庫存積壓。',
+          output: '稅後淨利未達預期、自由現金流萎縮。',
+          gate: '此被動管理路徑於全企業範圍內全面廢除。'
+        }
+      ],
+      B: [
+        {
+          tag: '軌道乙｜強制模式節點一',
+          title: '鎖定獲利結果',
+          def: '由最高決策者於規劃起點直接鎖定截止日的稅後淨利金額、營業毛利率底線與自由現金流標準。',
+          input: '企業年度獲利期望與三大報表基準現況。',
+          output: '具象化且不可退讓的「最終獲利目標書」。',
+          gate: '凡無法量化為稅後淨利或現金流貢獻之目標，一律退回重訂。'
+        },
+        {
+          tag: '軌道乙｜強制模式節點二',
+          title: '倒推時間線',
+          def: '由最終獲利驗收死線往回倒推，強制切分各月與各週不可延誤的階段交付節點。',
+          input: '最終獲利目標書與可用推進總週期。',
+          output: '精確標註截止日期的「階段里程碑控制表」。',
+          gate: '前階段里程碑未達財務標準前，凍結後續擴張性支出。'
+        },
+        {
+          tag: '軌道乙｜強制模式節點三',
+          title: '盤點現況缺口',
+          def: '比對目標淨利標準與當前三大報表數據，精準定位毛利流失、費用過高與資金積壓黑洞。',
+          input: '未來獲利目標標準與損益表、資產負債表、現金流量表實績。',
+          output: '按獲利影響權重排序的「財務與營運缺口清單」。',
+          gate: '必須鎖定根因數據，禁止以模糊現象描述代替財務核算。'
+        },
+        {
+          tag: '軌道乙｜強制模式節點四',
+          title: '配置策略資源',
+          def: '針對每項財務缺口指定唯一當責人，配置標準作業程序、預算上限與門市職務分紅比例。',
+          input: '財務與營運缺口清單及企業可動用預算人力。',
+          output: '權責綁定個人的「資源配置與分紅審計矩陣」。',
+          gate: '每一元預算投入皆須標註預期回收毛利或節省費用金額。'
+        },
+        {
+          tag: '軌道乙｜強制模式節點五',
+          title: '執行與驗證',
+          def: '於今日現場啟動執行，每週比對實際財務與營運數據與倒推基準線，發現偏差當週修正。',
+          input: '本週必達執行任務清單與週數據檢核指標。',
+          output: '週執行驗證報告與偏差修正指令。',
+          gate: '階段指標觸及警戒紅線當週立即調度修正，絕不拖延至期末。'
+        },
+        {
+          tag: '軌道乙｜強制模式節點六',
+          title: '達成獲利目標',
+          def: '準時兌現最終稅後淨利與現金流提升目標，依核定比例發放年度獲利分紅並固化為全企業標準制度。',
+          input: '全數通過驗收之階段里程碑與三大報表結算實績。',
+          output: '實質增長之稅後淨利、年度分紅兌現與保留盈餘充實。',
+          gate: '完成三大報表閉環驗收並全面複製至全體門市。'
+        }
+      ]
+    };
+
+    function selectDecisionNode(track, idx) {
+      const d = decisionNodeSpecs[track][idx];
+      const isB = track === 'B';
+      const card = document.getElementById('decision-spec-card');
+      if (!card) return;
+      card.className = `lg:col-span-4 rounded-xl bg-obsidian/95 border ${isB ? 'border-goldPrimary/65' : 'border-auditRed/70'} p-5 flex flex-col justify-between`;
+      card.innerHTML = `
+        <div>
+          <div class="flex items-center justify-between pb-3 mb-3 border-b border-goldPrimary/25">
+            <span class="px-2.5 py-0.5 rounded text-xs font-black ${isB ? 'bg-goldPrimary/20 text-goldBright' : 'bg-auditRed/20 text-auditRed'}">${d.tag}</span>
+            <span class="text-xs font-bold text-textMute">四維度明細</span>
+          </div>
+          <h3 class="text-lg font-black text-textPure mb-3">${d.title}</h3>
+          <div class="space-y-2.5 text-xs">
+            <div class="p-3 rounded-lg bg-emeraldDeep border border-goldPrimary/20">
+              <strong class="${isB ? 'text-goldBright' : 'text-auditRed'} block mb-1">執行定義</strong>
+              <p class="text-textPure leading-relaxed">${d.def}</p>
+            </div>
+            <div class="p-3 rounded-lg bg-emeraldDeep border border-goldPrimary/20">
+              <strong class="text-textSub block mb-1">啟動條件</strong>
+              <p class="text-textPure leading-relaxed">${d.input}</p>
+            </div>
+            <div class="p-3 rounded-lg bg-emeraldDeep border border-goldPrimary/20">
+              <strong class="text-textSub block mb-1">交付標準</strong>
+              <p class="text-textPure leading-relaxed">${d.output}</p>
+            </div>
+            <div class="p-3 rounded-lg bg-emeraldDeep border ${isB ? 'border-auditGreen/40' : 'border-auditRed/45'}">
+              <strong class="${isB ? 'text-auditGreen' : 'text-auditRed'} block mb-1">偏離控制</strong>
+              <p class="text-textPure leading-relaxed">${d.gate}</p>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    const timelineSteps = [
+      {
+        title: '一、未來結果',
+        def: '在啟動任何營運計畫前，明確定義未來截止日必須達成的稅後淨利金額、營業毛利率與自由現金流標準。',
+        input: '企業年度獲利規劃與三大報表基準現況。',
+        output: '不可動搖的「最終獲利目標書」與財務驗收門檻。',
+        gate: '凡無法轉化為具體財務獲利貢獻之項目，一律剔除出執行清單。'
+      },
+      {
+        title: '二、時間線',
+        def: '從最終獲利驗收死線往回倒推，切分出各月與各週不可延誤的關鍵里程碑與財務檢核死線。',
+        input: '最終獲利目標書與總專案可用時間週期。',
+        output: '精確標註死線日期的「階段里程碑控制表」。',
+        gate: '每個時間節點必須對應客觀財務或營運交付物，嚴禁模糊進度回報。'
+      },
+      {
+        title: '三、現況分析',
+        def: '透過損益表、資產負債表與現金流量表，精準核算目標獲利與現況實績之間的結構性落差。',
+        input: '未來獲利目標標準與會計三大報表真實數據。',
+        output: '按淨利影響權重排序的「財務與營運缺口清單」。',
+        gate: '優先鎖定毛利流失最大與營運資金積壓最嚴重的關鍵缺口。'
+      },
+      {
+        title: '四、策略配置',
+        def: '針對每項缺口指派唯一專案當責人，建立標準作業程序、預算審計上限與門市職務分紅比例。',
+        input: '財務與營運缺口清單、可動用人力與資金上限。',
+        output: '權責綁定個人的「資源配置與年度分紅審計矩陣」。',
+        gate: '先建制度再配置工具；每項策略任務僅能有一位最終責任人。'
+      },
+      {
+        title: '五、現在行動',
+        def: '將逆向推演任務落實為今日現場行動，每週比對實績與倒推基準線，發現偏差當週立即修正。',
+        input: '本週必達執行任務清單與週數據檢核指標。',
+        output: '週執行達成率報告、異常修正紀錄與階段驗收證明。',
+        gate: '階段指標一旦偏離倒推基準線，當週強制啟動資源重配與修正。'
+      }
+    ];
+
+    function switchTimelineMode(mode) {
+      const planBtn = document.getElementById('tl-btn-plan');
+      const execBtn = document.getElementById('tl-btn-exec');
+      const beam = document.getElementById('tl-beam-line');
+
+      if (mode === 'plan') {
+        planBtn.className = 'px-3.5 py-2 rounded-lg text-xs font-black bg-gradient-to-r from-goldPrimary to-goldBright text-obsidian shadow transition-all cursor-pointer';
+        execBtn.className = 'px-3.5 py-2 rounded-lg text-xs font-bold text-textSub hover:text-textPure transition-all cursor-pointer';
+        beam.setAttribute('stroke', '#F3D06B');
+        beam.setAttribute('class', 'anim-flow-reverse');
+        selectTimelineStep(0);
+      } else {
+        execBtn.className = 'px-3.5 py-2 rounded-lg text-xs font-black bg-gradient-to-r from-auditGreen to-emerald-300 text-obsidian shadow transition-all cursor-pointer';
+        planBtn.className = 'px-3.5 py-2 rounded-lg text-xs font-bold text-textSub hover:text-textPure transition-all cursor-pointer';
+        beam.setAttribute('stroke', '#10B981');
+        beam.setAttribute('class', 'anim-flow-forward');
+        selectTimelineStep(4);
+      }
+    }
+
+    function selectTimelineStep(idx) {
+      for (let i = 0; i < 5; i++) {
+        const node = document.getElementById(`tl-node-${i}`);
+        if (!node) continue;
+        if (i === idx) {
+          node.setAttribute('fill', '#D4AF37');
+          node.setAttribute('stroke', '#F3D06B');
+          node.setAttribute('r', '26');
+        } else {
+          node.setAttribute('fill', '#0B221B');
+          node.setAttribute('stroke', i === 4 ? '#10B981' : '#D4AF37');
+          node.setAttribute('r', '23');
+        }
+      }
+
+      const d = timelineSteps[idx];
+      const container = document.getElementById('timeline-four-specs');
+      if (!container) return;
+      container.innerHTML = `
+        <div class="p-4 rounded-xl bg-obsidian/90 border border-goldPrimary/40">
+          <div class="text-xs font-black text-goldBright mb-1">${d.title}｜決策檢核定義</div>
+          <p class="text-xs text-textPure leading-relaxed">${d.def}</p>
+        </div>
+        <div class="p-4 rounded-xl bg-obsidian/90 border border-goldPrimary/25">
+          <div class="text-xs font-black text-textSub mb-1">啟動條件</div>
+          <p class="text-xs text-textPure leading-relaxed">${d.input}</p>
+        </div>
+        <div class="p-4 rounded-xl bg-obsidian/90 border border-goldPrimary/25">
+          <div class="text-xs font-black text-textSub mb-1">交付標準</div>
+          <p class="text-xs text-textPure leading-relaxed">${d.output}</p>
+        </div>
+        <div class="p-4 rounded-xl bg-obsidian/90 border border-auditGreen/40">
+          <div class="text-xs font-black text-auditGreen mb-1">檢核門檻</div>
+          <p class="text-xs text-textPure leading-relaxed">${d.gate}</p>
+        </div>
+      `;
+    }
+
+    const behaviorRows = [
+      {
+        dim: '目標設定',
+        oldWay: '事情發生才處理，虧損浮現才檢討',
+        newWay: '事前鎖定最終稅後淨利與現金流目標，以終為始',
+        discipline: '組織執行紀律：所有年度專案必須先核定財務淨利指標方可啟動，無量化獲利目標一律退件。'
+      },
+      {
+        dim: '排程邏輯',
+        oldWay: '工作完成才思考下一步，缺乏死線約束',
+        newWay: '依照逆向時間線排程工作，精準鎖定關鍵路徑',
+        discipline: '組織執行紀律：由最終驗收日往回切分週度里程碑，前階段未通過驗收前凍結後續非必要支出。'
+      },
+      {
+        dim: '決策依據',
+        oldWay: '依賴個人主觀經驗與直覺下達指令',
+        newWay: '透過三大報表勾稽系統與數據指標客觀判斷',
+        discipline: '組織執行紀律：所有調價、採購與人力增補申請，必須檢附三大報表損益與投資報酬率測算表。'
+      },
+      {
+        dim: '風險控制',
+        oldWay: '事後補救善後，高成本承擔虧損後果',
+        newWay: '預先辨識財務與營運缺口，觸及警戒線當週修正',
+        discipline: '組織執行紀律：毛利率或費用率偏離基準線超過百分之一，當週五召開審計修正會議並執行調整。'
+      },
+      {
+        dim: '激勵審計',
+        oldWay: '被動接受市場變化，分紅與在職審計脫鉤',
+        newWay: '主動達成獲利目標，在職核發分紅、離職歸入保留盈餘',
+        discipline: '組織執行紀律：年度分紅嚴格依門市名冊在職狀態審計核發，已離職人員獎金全數轉入保留盈餘待分配。'
+      }
+    ];
+
+    let expandedBehaviorIdx = 0;
+
+    function renderBehaviorMatrix() {
+      const container = document.getElementById('behavior-matrix-body');
+      if (!container) return;
+      container.innerHTML = behaviorRows.map((r, idx) => {
+        const isOpen = idx === expandedBehaviorIdx;
+        return `
+          <div onclick="toggleBehaviorRow(${idx})"
+            class="rounded-xl bg-obsidian/85 hover:bg-emeraldHover/55 border ${isOpen ? 'border-goldPrimary/65' : 'border-goldPrimary/25'} p-3.5 transition-all cursor-pointer">
+            <div class="grid grid-cols-1 md:grid-cols-12 gap-2.5 items-center">
+              <div class="md:col-span-5 flex items-center gap-2 text-xs sm:text-sm text-textSub">
+                <span class="text-auditRed font-black">✕</span>
+                <span>${r.oldWay}</span>
+              </div>
+              <div class="md:col-span-2 flex justify-start md:justify-center">
+                <span class="px-2.5 py-0.5 rounded-full bg-emeraldDeep border border-goldPrimary/40 text-[11px] font-black text-goldPrimary">${r.dim}</span>
+              </div>
+              <div class="md:col-span-5 flex items-center justify-between gap-2 text-xs sm:text-sm font-black text-textPure">
+                <div class="flex items-center gap-2">
+                  <span class="text-goldBright">✓</span>
+                  <span>${r.newWay}</span>
+                </div>
+                <span class="text-[11px] font-bold text-goldPrimary shrink-0">${isOpen ? '▲' : '▼'}</span>
+              </div>
+            </div>
+            ${isOpen ? `
+              <div class="mt-2.5 pt-2.5 border-t border-goldPrimary/25 text-xs text-auditGreen font-bold">
+                ${r.discipline}
+              </div>
+            ` : ''}
+          </div>
+        `;
+      }).join('');
+    }
+
+    function toggleBehaviorRow(idx) {
+      expandedBehaviorIdx = (expandedBehaviorIdx === idx) ? -1 : idx;
+      renderBehaviorMatrix();
+    }
+
+    // ========================================================================
+    // 3. 分頁二：二、三大報表與智能診斷
+    // ========================================================================
+    let latestFinancialSnapshot = null;
+    let latestDiagnosisData = null;
+
+    function switchFinView(mode) {
+      const tabs = ['all', 'income', 'balance', 'cashflow'];
+      tabs.forEach(t => {
+        const btn = document.getElementById(`fin-tab-${t}`);
+        if (!btn) return;
+        btn.className = (t === mode)
+          ? 'px-3.5 py-2 rounded-lg text-xs font-black bg-gradient-to-r from-goldPrimary to-goldBright text-obsidian shadow transition-all cursor-pointer'
+          : 'px-3.5 py-2 rounded-lg text-xs font-bold text-textSub hover:text-textPure transition-all cursor-pointer';
+      });
+
+      const grid = document.getElementById('statements-grid');
+      const cards = {
+        income: document.getElementById('card-statement-income'),
+        balance: document.getElementById('card-statement-balance'),
+        cashflow: document.getElementById('card-statement-cashflow')
+      };
+
+      if (mode === 'all') {
+        grid.className = 'grid grid-cols-1 lg:grid-cols-3 gap-5 items-start';
+        Object.values(cards).forEach(c => c && c.classList.remove('hidden'));
+      } else {
+        grid.className = 'grid grid-cols-1 max-w-3xl mx-auto gap-5 items-start';
+        Object.entries(cards).forEach(([k, c]) => {
+          if (!c) return;
+          if (k === mode) c.classList.remove('hidden');
+          else c.classList.add('hidden');
+        });
+      }
+    }
+
+    function downloadStandardTemplate() {
+      const rows = [
+        ['報表歸屬', '會計科目', '本期金額（元）', '上期金額（元）'],
+        ['損益表', '營業收入', '', ''],
+        ['損益表', '營業成本', '', ''],
+        ['損益表', '營業費用', '', ''],
+        ['損益表', '業外收支', '', ''],
+        ['損益表', '所得稅', '', ''],
+        ['資產負債表', '現金及約當現金', '', ''],
+        ['資產負債表', '應收帳款', '', ''],
+        ['資產負債表', '存貨', '', ''],
+        ['資產負債表', '其他流動資產', '', ''],
+        ['資產負債表', '非流動資產', '', ''],
+        ['資產負債表', '流動負債', '', ''],
+        ['資產負債表', '長期負債', '', ''],
+        ['資產負債表', '股本', '', ''],
+        ['資產負債表', '保留盈餘', '', ''],
+        ['現金流量表', '營業活動現金流量', '', ''],
+        ['現金流量表', '投資活動現金流量', '', ''],
+        ['現金流量表', '籌資活動現金流量', '', '']
+      ];
+
+      if (typeof XLSX !== 'undefined') {
+        const wb = XLSX.utils.book_new();
+        const ws = XLSX.utils.aoa_to_sheet(rows);
+        ws['!cols'] = [{ wch: 16 }, { wch: 22 }, { wch: 18 }, { wch: 18 }];
+        XLSX.utils.book_append_sheet(wb, ws, '三大報表標準範本');
+        XLSX.writeFile(wb, '企業會計三大報表標準財務範本.xlsx');
+        pushNotify('已下載標準財務報表範本');
+      } else {
+        const csvContent = '\uFEFF' + rows.map(r => r.join(',')).join('\n');
+        const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+        const link = document.createElement('a');
+        link.href = URL.createObjectURL(blob);
+        link.download = '企業會計三大報表標準財務範本.csv';
+        link.click();
+        pushNotify('已下載標準財務報表範本');
+      }
+    }
+
+    function handleDragOver(e) {
+      e.preventDefault();
+      e.currentTarget.classList.add('border-goldBright', 'bg-emeraldCard');
+    }
+
+    function handleDragLeave(e) {
+      e.preventDefault();
+      e.currentTarget.classList.remove('border-goldBright', 'bg-emeraldCard');
+    }
+
+    function handleFileDrop(e) {
+      e.preventDefault();
+      e.currentTarget.classList.remove('border-goldBright', 'bg-emeraldCard');
+      const file = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+      if (file) processUploadedSpreadsheet(file);
+    }
+
+    function handleFileInput(e) {
+      const file = e.target && e.target.files && e.target.files[0];
+      if (file) processUploadedSpreadsheet(file);
+      e.target.value = '';
+    }
+
+    function processUploadedSpreadsheet(file) {
+      const reader = new FileReader();
+      const isPlainCsv = /\.csv$|\.txt$/i.test(file.name);
+      const isJson = /\.json$/i.test(file.name);
+
+      reader.onload = function (evt) {
+        try {
+          let matrixRows = [];
+          if (isJson) {
+            const text = new TextDecoder('utf-8').decode(new Uint8Array(evt.target.result));
+            const obj = JSON.parse(text);
+            if (Array.isArray(obj)) {
+              matrixRows = obj.map(item => Array.isArray(item) ? item : Object.values(item));
+            } else if (obj && typeof obj === 'object') {
+              matrixRows = Object.entries(obj).map(([k, v]) => [k, v]);
+            }
+          } else if (typeof XLSX !== 'undefined' && !isPlainCsv) {
+            const data = new Uint8Array(evt.target.result);
+            const workbook = XLSX.read(data, { type: 'array' });
+            workbook.SheetNames.forEach(sheetName => {
+              const sheet = workbook.Sheets[sheetName];
+              const rows = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: '' });
+              matrixRows = matrixRows.concat(rows);
+            });
+          } else {
+            const text = new TextDecoder('utf-8').decode(new Uint8Array(evt.target.result));
+            matrixRows = parseCsvTextToRows(text);
+          }
+
+          const mappedCount = mapMatrixToFinancialFields(matrixRows);
+          recomputeStatements();
+
+          const statusEl = document.getElementById('upload-status-bar');
+          if (mappedCount > 0) {
+            statusEl.textContent = `已匯入檔案：${file.name}（成功對應 ${mappedCount} 項會計科目並完成財務診斷）`;
+            pushNotify(`成功解析試算表「${file.name}」，已對應 ${mappedCount} 項科目`);
+          } else {
+            statusEl.textContent = `已讀取檔案：${file.name}（未偵測到標準中文會計科目名稱，請確認欄位格式）`;
+            pushNotify('檔案已讀取，但未匹配到標準中文會計科目名稱');
+          }
+        } catch (err) {
+          pushNotify('電子試算表解析失敗，請確認檔案未受密碼保護或格式正確');
+        }
+      };
+
+      reader.readAsArrayBuffer(file);
+    }
+
+    function parseCsvTextToRows(text) {
+      return text
+        .replace(/^\uFEFF/, '')
+        .split(/\r?\n/)
+        .filter(line => line.trim() !== '')
+        .map(line => line.split(/\t|,/).map(cell => cell.replace(/^"|"$/g, '').trim()));
+    }
+
+    function parseCleanNumber(val) {
+      if (typeof val === 'number') return isFinite(val) ? val : null;
+      if (val == null) return null;
+      let str = String(val).trim();
+      if (!str) return null;
+      let isNeg = false;
+      if (str.startsWith('(') && str.endsWith(')')) {
+        isNeg = true;
+        str = str.slice(1, -1);
+      }
+      str = str.replace(/[,，\s$￥新台幣元]/g, '');
+      const num = parseFloat(str);
+      if (isNaN(num)) return null;
+      return isNeg ? -num : num;
+    }
+
+    const subjectMatchers = [
+      { key: 'rev', keywords: ['營業收入', '銷貨收入', '總營收', '營收淨額', '營業額'] },
+      { key: 'cogs', keywords: ['營業成本', '銷貨成本', '進貨成本', '直接成本'] },
+      { key: 'opex', keywords: ['營業費用', '管銷費用', '推銷費用', '管理費用', '費用合計'] },
+      { key: 'nonop', keywords: ['業外收支', '營業外收支', '營業外收入及支出', '業外淨額'] },
+      { key: 'tax', keywords: ['所得稅', '所得稅費用', '營利事業所得稅'] },
+      { key: 'cash', keywords: ['現金及約當現金', '庫存現金', '銀行存款', '貨幣資金', '現金餘額'] },
+      { key: 'ar', keywords: ['應收帳款', '應收票據及帳款', '應收款項'] },
+      { key: 'inv', keywords: ['存貨', '商品存貨', '庫存商品'] },
+      { key: 'oca', keywords: ['其他流動資產', '預付款項'] },
+      { key: 'nca', keywords: ['非流動資產', '固定資產', '不動產廠房及設備', '無形資產'] },
+      { key: 'cl', keywords: ['流動負債', '短期借款', '應付帳款'] },
+      { key: 'ltd', keywords: ['長期負債', '非流動負債', '長期借款'] },
+      { key: 'cap', keywords: ['股本', '實收資本', '普通股股本'] },
+      { key: 're', keywords: ['保留盈餘', '未分配盈餘', '資本公積'] },
+      { key: 'cfOp', keywords: ['營業活動現金流量', '營業活動之淨現金', '營業現金流', '營運現金流'] },
+      { key: 'cfInv', keywords: ['投資活動現金流量', '投資活動之淨現金', '投資現金流'] },
+      { key: 'cfFin', keywords: ['籌資活動現金流量', '融資活動現金流量', '籌資活動之淨現金', '融資現金流'] }
+    ];
+
+    function matchSubjectKey(text) {
+      const clean = String(text || '').replace(/\s+/g, '');
+      if (!clean) return null;
+      for (const item of subjectMatchers) {
+        for (const kw of item.keywords) {
+          if (clean.includes(kw)) return item.key;
+        }
+      }
+      return null;
+    }
+
+    function mapMatrixToFinancialFields(rows) {
+      if (!rows || rows.length === 0) return 0;
+
+      const parsed = {};
+      rows.forEach(row => {
+        let foundKey = null;
+        const nums = [];
+        row.forEach(cell => {
+          if (!foundKey) {
+            const k = matchSubjectKey(cell);
+            if (k) foundKey = k;
+          }
+          const n = parseCleanNumber(cell);
+          if (n !== null) {
+            nums.push(n);
+          }
+        });
+
+        if (foundKey && nums.length > 0) {
+          parsed[foundKey] = {
+            cur: nums[0],
+            prev: nums.length > 1 ? nums[1] : null
+          };
+        }
+      });
+
+      const fieldMap = {
+        rev: ['f-rev-cur', 'f-rev-prev'],
+        cogs: ['f-cogs-cur', 'f-cogs-prev'],
+        opex: ['f-opex-cur', 'f-opex-prev'],
+        nonop: ['f-nonop-cur', 'f-nonop-prev'],
+        tax: ['f-tax-cur', 'f-tax-prev'],
+        cash: ['b-cash', null],
+        ar: ['b-ar', null],
+        inv: ['b-inv', null],
+        oca: ['b-oca', null],
+        nca: ['b-nca', null],
+        cl: ['b-cl', null],
+        ltd: ['b-ltd', null],
+        cap: ['b-cap', null],
+        re: ['b-re', null],
+        cfOp: ['c-op', null],
+        cfInv: ['c-inv', null],
+        cfFin: ['c-fin', null]
+      };
+
+      let count = 0;
+      Object.entries(parsed).forEach(([k, valObj]) => {
+        const targets = fieldMap[k];
+        if (!targets) return;
+        const curInput = document.getElementById(targets[0]);
+        if (curInput && valObj.cur !== null) {
+          curInput.value = valObj.cur;
+          count++;
+        }
+        if (targets[1] && valObj.prev !== null) {
+          const prevInput = document.getElementById(targets[1]);
+          if (prevInput) prevInput.value = valObj.prev;
+        }
+      });
+
+      return count;
+    }
+
+    function resetAllFinancialData() {
+      const ids = [
+        'f-rev-cur', 'f-rev-prev', 'f-cogs-cur', 'f-cogs-prev',
+        'f-opex-cur', 'f-opex-prev', 'f-nonop-cur', 'f-nonop-prev',
+        'f-tax-cur', 'f-tax-prev',
+        'b-cash', 'b-ar', 'b-inv', 'b-oca', 'b-nca',
+        'b-cl', 'b-ltd', 'b-cap', 'b-re',
+        'c-op', 'c-inv', 'c-fin'
+      ];
+      ids.forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.value = '';
+      });
+      document.getElementById('upload-status-bar').textContent = '目前狀態：待上傳電子試算表（或直接於下方三大報表欄位輸入實際數值）';
+      recomputeStatements();
+      pushNotify('三大報表欄位已全部清空歸零');
+    }
+
+    function readNum(id) {
+      const el = document.getElementById(id);
+      if (!el || el.value.trim() === '') return 0;
+      const v = parseFloat(el.value);
+      return isNaN(v) ? 0 : v;
+    }
+
+    function hasAnyFieldInput(ids) {
+      return ids.some(id => {
+        const el = document.getElementById(id);
+        return el && el.value.trim() !== '';
+      });
+    }
+
+    function formatCurrencyYuan(v) {
+      return Math.round(v).toLocaleString('zh-TW');
+    }
+
+    function formatRate(v) {
+      if (!isFinite(v) || isNaN(v)) return '0.0%';
+      return `${v.toFixed(1)}%`;
+    }
+
+    function formatDeltaPct(cur, prev) {
+      if (prev === 0) return '--';
+      const pct = ((cur - prev) / Math.abs(prev)) * 100;
+      const sign = pct > 0 ? '+' : '';
+      return `${sign}${pct.toFixed(1)}%`;
+    }
+
+    function recomputeStatements() {
+      const allIds = [
+        'f-rev-cur', 'f-rev-prev', 'f-cogs-cur', 'f-cogs-prev',
+        'f-opex-cur', 'f-opex-prev', 'f-nonop-cur', 'f-nonop-prev',
+        'f-tax-cur', 'f-tax-prev',
+        'b-cash', 'b-ar', 'b-inv', 'b-oca', 'b-nca',
+        'b-cl', 'b-ltd', 'b-cap', 'b-re',
+        'c-op', 'c-inv', 'c-fin'
+      ];
+
+      const revCur = readNum('f-rev-cur');
+      const revPrev = readNum('f-rev-prev');
+      const cogsCur = readNum('f-cogs-cur');
+      const cogsPrev = readNum('f-cogs-prev');
+
+      const gmCur = revCur - cogsCur;
+      const gmPrev = revPrev - cogsPrev;
+      const gmRate = revCur !== 0 ? (gmCur / revCur) * 100 : 0;
+
+      const opexCur = readNum('f-opex-cur');
+      const opexPrev = readNum('f-opex-prev');
+
+      const opCur = gmCur - opexCur;
+      const opPrev = gmPrev - opexPrev;
+      const opMarginRate = revCur !== 0 ? (opCur / revCur) * 100 : 0;
+
+      const nonopCur = readNum('f-nonop-cur');
+      const nonopPrev = readNum('f-nonop-prev');
+      const ebtCur = opCur + nonopCur;
+
+      const taxCur = readNum('f-tax-cur');
+      const taxPrev = readNum('f-tax-prev');
+      const netCur = ebtCur - taxCur;
+      const netPrev = (opPrev + nonopPrev) - taxPrev;
+      const netRate = revCur !== 0 ? (netCur / revCur) * 100 : 0;
+
+      document.getElementById('d-rev').textContent = formatDeltaPct(revCur, revPrev);
+      document.getElementById('d-cogs').textContent = formatDeltaPct(cogsCur, cogsPrev);
+      document.getElementById('d-opex').textContent = formatDeltaPct(opexCur, opexPrev);
+      document.getElementById('d-nonop').textContent = formatDeltaPct(nonopCur, nonopPrev);
+      document.getElementById('d-tax').textContent = formatDeltaPct(taxCur, taxPrev);
+
+      document.getElementById('v-gm').textContent = `${formatCurrencyYuan(gmCur)} 元`;
+      document.getElementById('r-gm').textContent = `毛利率：${formatRate(gmRate)}`;
+      document.getElementById('d-gm').textContent = `較上期：${formatDeltaPct(gmCur, gmPrev)}`;
+
+      document.getElementById('v-op').textContent = `${formatCurrencyYuan(opCur)} 元`;
+      document.getElementById('r-op').textContent = `營業利益率：${formatRate(opMarginRate)}`;
+      document.getElementById('d-op').textContent = `較上期：${formatDeltaPct(opCur, opPrev)}`;
+
+      document.getElementById('v-ebt').textContent = `${formatCurrencyYuan(ebtCur)} 元`;
+
+      document.getElementById('v-net').textContent = `${formatCurrencyYuan(netCur)} 元`;
+      document.getElementById('r-net').textContent = `稅後淨利率：${formatRate(netRate)}`;
+      document.getElementById('d-net').textContent = `較上期：${formatDeltaPct(netCur, netPrev)}`;
+
+      // 資產負債表
+      const cash = readNum('b-cash');
+      const ar = readNum('b-ar');
+      const inv = readNum('b-inv');
+      const oca = readNum('b-oca');
+      const ca = cash + ar + inv + oca;
+
+      const nca = readNum('b-nca');
+      const assets = ca + nca;
+
+      const cl = readNum('b-cl');
+      const ltd = readNum('b-ltd');
+      const liab = cl + ltd;
+
+      const cap = readNum('b-cap');
+      const re = readNum('b-re');
+      const eq = cap + re;
+
+      const diff = assets - (liab + eq);
+      const currRatio = cl > 0 ? (ca / cl) * 100 : 0;
+      const debtRatio = assets > 0 ? (liab / assets) * 100 : 0;
+
+      document.getElementById('v-ca').textContent = formatCurrencyYuan(ca);
+      document.getElementById('v-assets').textContent = `${formatCurrencyYuan(assets)} 元`;
+      document.getElementById('v-liab').textContent = `${formatCurrencyYuan(liab)} 元`;
+      document.getElementById('v-eq').textContent = `${formatCurrencyYuan(eq)} 元`;
+      document.getElementById('r-curr').textContent = formatRate(currRatio);
+      document.getElementById('r-debt').textContent = formatRate(debtRatio);
+
+      const eqBadge = document.getElementById('bs-eq-badge');
+      if (assets === 0 && liab === 0 && eq === 0) {
+        eqBadge.className = 'text-textMute';
+        eqBadge.textContent = '平衡檢核：待輸入';
+      } else if (Math.abs(diff) < 1) {
+        eqBadge.className = 'text-auditGreen';
+        eqBadge.textContent = '平衡檢核：資產等於負債加權益';
+      } else {
+        eqBadge.className = 'text-auditRed';
+        eqBadge.textContent = `平衡異常：差額 ${formatCurrencyYuan(diff)} 元`;
+      }
+
+      // 現金流量表
+      const cfOp = readNum('c-op');
+      const cfInv = readNum('c-inv');
+      const cfFin = readNum('c-fin');
+      const cfNet = cfOp + cfInv + cfFin;
+
+      const capex = cfInv < 0 ? Math.abs(cfInv) : 0;
+      const fcf = cfOp - capex;
+
+      const cfHealthEl = document.getElementById('v-cf-health');
+      const cfHealthNoteEl = document.getElementById('v-cf-health-note');
+      let cfHealthStatus = '待檢核';
+
+      if (!hasAnyFieldInput(['c-op', 'c-inv', 'c-fin', 'f-rev-cur'])) {
+        cfHealthEl.className = 'text-sm font-black text-textMute';
+        cfHealthEl.textContent = '待檢核';
+        cfHealthNoteEl.textContent = '待匯入損益與現金流數據';
+      } else if (cfOp < 0) {
+        cfHealthStatus = '警戒：營運現金流為負';
+        cfHealthEl.className = 'text-sm font-black text-auditRed';
+        cfHealthEl.textContent = cfHealthStatus;
+        cfHealthNoteEl.textContent = '本業營運呈現金淨流出，須立即止血';
+      } else if (netCur > 0 && cfOp < netCur * 0.8) {
+        cfHealthStatus = '注意：安全邊際偏低';
+        cfHealthEl.className = 'text-sm font-black text-goldBright';
+        cfHealthEl.textContent = cfHealthStatus;
+        cfHealthNoteEl.textContent = '營業現金流低於稅後淨利八成';
+      } else {
+        cfHealthStatus = '穩健：造血邊際充足';
+        cfHealthEl.className = 'text-sm font-black text-auditGreen';
+        cfHealthEl.textContent = cfHealthStatus;
+        cfHealthNoteEl.textContent = '營業現金流入與獲利品質同步穩健';
+      }
+
+      document.getElementById('v-cfnet').textContent = `${formatCurrencyYuan(cfNet)} 元`;
+      document.getElementById('v-fcf').textContent = `${formatCurrencyYuan(fcf)} 元`;
+
+      latestFinancialSnapshot = {
+        hasAnyInput: hasAnyFieldInput(allIds),
+        revCur, revPrev, cogsCur, gmCur, gmRate, opexCur, opMarginRate, opCur,
+        nonopCur, ebtCur, taxCur, netCur, netPrev, netRate,
+        cash, ar, inv, oca, ca, nca, assets, cl, ltd, liab, cap, re, eq, diff,
+        currRatio, debtRatio,
+        cfOp, cfInv, cfFin, cfNet, fcf, cfHealthStatus
+      };
+
+      renderSmartDiagnosis(latestFinancialSnapshot);
+    }
+
+    function renderSmartDiagnosis(s) {
+      const container = document.getElementById('diagnosis-container');
+      if (!s.hasAnyInput) {
+        latestDiagnosisData = null;
+        container.innerHTML = `
+          <div class="rounded-xl bg-obsidian/90 border border-goldPrimary/30 p-7 text-center">
+            <div class="text-base font-black text-goldBright mb-1">待匯入報表數據</div>
+            <p class="text-xs sm:text-sm text-textSub">請於上方上傳電子試算表或直接於三大報表欄位輸入實際數值，系統將即時產出獲利結構診斷、成本費用異常警示、現金流安全邊際評估與具體獲利提升行動指令。</p>
+          </div>
+        `;
+        return;
+      }
+
+      const profitDiag = [];
+      const costAlerts = [];
+      const actionCommands = [];
+
+      // 1. 獲利結構診斷
+      if (s.revCur > 0) {
+        profitDiag.push(`當前營業收入 ${formatCurrencyYuan(s.revCur)} 元，營業毛利 ${formatCurrencyYuan(s.gmCur)} 元（毛利率 ${formatRate(s.gmRate)}），稅後淨利 ${formatCurrencyYuan(s.netCur)} 元（稅後淨利率 ${formatRate(s.netRate)}）。`);
+        if (s.netRate < 10) {
+          profitDiag.push(`稅後淨利率低於百分之十之企業獲利基準門檻，須透過定價優化與費率壓縮擴大淨利空間。`);
+        } else {
+          profitDiag.push(`核心獲利結構達標，具備進一步擴大標竿門市獲利規模之基礎。`);
+        }
+      } else {
+        profitDiag.push(`尚未輸入營業收入金額，請補齊損益表營收科目以核算完整獲利比率。`);
+      }
+
+      // 2. 成本費用異常警示
+      if (s.revCur > 0 && s.gmRate < 35) {
+        costAlerts.push(`直接成本占比過高：營業成本達 ${formatCurrencyYuan(s.cogsCur)} 元（占營收 ${formatRate(100 - s.gmRate)}），壓縮毛利空間。`);
+        actionCommands.push(`淘汰低毛利品項並重談供應商採購合約，設定全門市毛利率提升至 ${formatRate(s.gmRate + 3)} 以上。`);
+      }
+      if (s.revCur > 0 && s.opMarginRate < 12) {
+        costAlerts.push(`管銷費用率警戒：營業費用達 ${formatCurrencyYuan(s.opexCur)} 元（占營收 ${formatRate((s.opexCur / s.revCur) * 100)}），侵蝕營業利益。`);
+        actionCommands.push(`凍結非生產性行政支出並優化門市排班工時，將營業利益率拉升至百分之十二以上。`);
+      }
+      const arInvTotal = s.ar + s.inv;
+      if (s.assets > 0 && (arInvTotal / s.assets) > 0.4) {
+        costAlerts.push(`營運資金積壓警示：應收帳款與存貨合計 ${formatCurrencyYuan(arInvTotal)} 元，占總資產 ${formatRate((arInvTotal / s.assets) * 100)}。`);
+        actionCommands.push(`清查各門市滯銷庫存與逾期應收帳款，九十天內釋放百分之二十積壓現金流。`);
+      }
+      if (Math.abs(s.diff) >= 1) {
+        costAlerts.push(`資產負債表勾稽異常：資產總計與負債加權益總計存在 ${formatCurrencyYuan(s.diff)} 元差額。`);
+        actionCommands.push(`立即核對試算表科目分類與保留盈餘結轉金額，消除資產負債差額。`);
+      }
+      if (costAlerts.length === 0) {
+        costAlerts.push('當前營業成本率、營業費用率與資產負債比率均處於安全控制紅線以內。');
+      }
+      if (actionCommands.length === 0) {
+        actionCommands.push('將標竿門市之成本控管與定價標準全面複製至全集團二十二家門市，拉升整體稅後淨利上限。');
+      }
+
+      // 3. 現金流安全邊際評估
+      const cashMarginNotes = [
+        `評估結論：${s.cfHealthStatus}。`,
+        `營業活動現金流量 ${formatCurrencyYuan(s.cfOp)} 元，自由現金流 ${formatCurrencyYuan(s.fcf)} 元，流動比率 ${formatRate(s.currRatio)}。`
+      ];
+
+      const targetNetRate = s.revCur > 0 ? Math.max(Number((s.netRate + 3.5).toFixed(1)), 12.0) : 12.0;
+      const targetNetAmount = s.revCur > 0 ? Math.round(s.revCur * (targetNetRate / 100)) : Math.max(Math.round(s.netCur * 1.2), 0);
+      const goalStatement = s.revCur > 0
+        ? `將企業稅後淨利率由 ${formatRate(s.netRate)} 提升至 ${formatRate(targetNetRate)}（目標稅後淨利達 ${formatCurrencyYuan(targetNetAmount)} 元）`
+        : '達成年度稅後淨利正成長與營業活動現金流量持續為正';
+
+      latestDiagnosisData = {
+        goalStatement,
+        netCur: Math.round(s.netCur),
+        gaps: [...costAlerts],
+        actions: [...actionCommands]
+      };
+
+      container.innerHTML = `
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <div class="p-4 rounded-xl bg-obsidian/90 border border-goldPrimary/40 space-y-2">
+            <h3 class="text-sm font-black text-goldBright">一、獲利結構診斷</h3>
+            <ul class="space-y-1.5 text-xs sm:text-sm text-textPure leading-relaxed">
+              ${profitDiag.map(t => `<li class="flex items-start gap-2"><span class="text-goldBright font-black">▸</span><span>${escapeStr(t)}</span></li>`).join('')}
+            </ul>
+          </div>
+
+          <div class="p-4 rounded-xl bg-obsidian/90 border border-auditRed/55 space-y-2">
+            <h3 class="text-sm font-black text-auditRed">二、成本費用異常警示</h3>
+            <ul class="space-y-1.5 text-xs sm:text-sm text-textPure leading-relaxed">
+              ${costAlerts.map(t => `<li class="flex items-start gap-2"><span class="text-auditRed font-black">▸</span><span>${escapeStr(t)}</span></li>`).join('')}
+            </ul>
+          </div>
+
+          <div class="p-4 rounded-xl bg-obsidian/90 border border-auditGreen/45 space-y-2">
+            <h3 class="text-sm font-black text-auditGreen">三、現金流安全邊際評估</h3>
+            <ul class="space-y-1.5 text-xs sm:text-sm text-textPure leading-relaxed">
+              ${cashMarginNotes.map(t => `<li class="flex items-start gap-2"><span class="text-auditGreen font-black">▸</span><span>${escapeStr(t)}</span></li>`).join('')}
+            </ul>
+          </div>
+
+          <div class="p-4 rounded-xl bg-obsidian/90 border border-goldPrimary/55 space-y-2">
+            <h3 class="text-sm font-black text-goldBright">四、具體獲利提升行動指令</h3>
+            <div class="p-2.5 rounded-lg bg-emeraldCard border border-goldPrimary/35 text-xs font-bold text-goldBright">
+              建議倒推目標：${escapeStr(goalStatement)}
+            </div>
+            <ul class="space-y-1.5 text-xs sm:text-sm text-textPure leading-relaxed">
+              ${actionCommands.map(t => `<li class="flex items-start gap-2"><span class="text-goldBright font-black">✓</span><span>${escapeStr(t)}</span></li>`).join('')}
+            </ul>
+          </div>
+        </div>
+      `;
+    }
+
+    function transferToReverseSimulator() {
+      if (!latestDiagnosisData) {
+        pushNotify('請先上傳電子試算表或輸入三大報表數據以產出財務診斷');
+        return;
+      }
+
+      document.getElementById('s-goal').value = latestDiagnosisData.goalStatement;
+      document.getElementById('s-deadline').value = '三個月內完成財務缺口修正與獲利目標驗收';
+      document.getElementById('s-gaps').value = latestDiagnosisData.gaps.join('\n');
+      document.getElementById('s-resources').value = '指派處長與協理專案當責、設定各門市費用率紅線上限、啟動週度三大報表審計勾稽看板';
+
+      setMilestonesList(latestDiagnosisData.actions);
+      document.getElementById('sim-source-indicator').textContent = '已由第二分頁智能診斷匯入';
+      executeReverseCalculation(false);
+      switchPage('simulator');
+      pushNotify('已將財務診斷缺口匯入「三、目標倒推分析套件」');
+    }
+
+    function transferProfitToBonusPool() {
+      if (!latestFinancialSnapshot || latestFinancialSnapshot.netCur <= 0) {
+        pushNotify('請先於損益表輸入大於零的稅後淨利金額後再帶入年度分紅試算');
+        return;
+      }
+
+      const netProfit = Math.round(latestFinancialSnapshot.netCur);
+      document.getElementById('bonus-profit-pool').value = netProfit;
+      recomputeBonusSystem();
+      switchPage('bonus');
+      pushNotify(`已將稅後淨利 ${formatCurrencyYuan(netProfit)} 元帶入「五、年度分紅設定與試算」`);
+    }
+
+    // ========================================================================
+    // 4. 分頁三：三、目標倒推分析套件
+    // ========================================================================
+    const STRATEGY_PRESETS = [
+      {
+        goal: '建立二十二店數位化管理系統，實現跨門市即時損益與庫存可視化管控，提升稅後淨利率百分之三',
+        deadline: '六個月內完成全體二十二家門市系統上線與財務數據自動勾稽驗收',
+        gaps: [
+          '各門市營業額與原物料耗損仰賴人工彙整，財務結算延遲超過十天',
+          '缺乏跨門市即時毛利率對比機制，異常虧損門市無法於當週預警',
+          '門市人員名冊與分紅試算尚未與實際營運績效即時連動'
+        ].join('\n'),
+        resources: '指派資訊處長與財務協理共同當責、編列系統建置專項預算上限、建立二十二家門市標準作業程序手冊',
+        milestones: [
+          '第一個月：完成二十二家門市會計科目與庫存編碼標準化統一',
+          '第三個月：完成核心營業數據看板上線並串接三大報表自動檢核',
+          '第六個月：全數門市通過數位化審計驗收，結算時間縮短至次日完成'
+        ]
+      },
+      {
+        goal: '降低門市管理成本，將全集團營業費用率壓縮百分之二點五，直接轉化為稅後淨利',
+        deadline: '四個月內完成全體門市費用結構重整與單店損益平衡點下修驗收',
+        gaps: [
+          '門市排班工時未與離尖峰營收曲線對齊，無效人力工時占比過高',
+          '原物料採購與報廢損耗缺乏單店定額紅線審計機制',
+          '非核心行政耗材與臨時修繕支出缺乏事前預算審批門檻'
+        ].join('\n'),
+        resources: '由督導與店長執行單店工時與損耗日檢核、設立採購成本議價專案小組、嚴格執行預算紅線凍結制度',
+        milestones: [
+          '第一個月：完成二十二家門市單店費用率與食材損耗率基準線盤點',
+          '第二個月：全面實施尖離峰動態排班表與食材標準用量卡',
+          '第四個月：全集團營業費用率下降百分之二點五並通過損益表驗收'
+        ]
+      },
+      {
+        goal: '提升跨店營運效率，將後段班門市毛利率拉升至標竿門市水準，消除單店績效落差',
+        deadline: '五個月內完成全體門市標準作業程序複製與督導巡檢閉環驗收',
+        gaps: [
+          '二十二家門市毛利率標準差過大，高度依賴個別資深店長個人經驗',
+          '高毛利主力產品銷售占比在各店之間落差達百分之十五以上',
+          '督導巡檢缺乏量化財務與營運檢核表，改善追蹤未能落地'
+        ].join('\n'),
+        resources: '萃取前五名標竿門市營運標準作業程序、賦予督導與協理跨店調度權限、綁定店長與主任年度分紅權重',
+        milestones: [
+          '第一個月：提煉標竿門市高毛利銷售組合與現場動線標準作業程序',
+          '第三個月：完成中後段班門市店長駐點輔導與週度毛利率追蹤',
+          '第五個月：全體門市毛利率標準差縮小百分之五十以上'
+        ]
+      },
+      {
+        goal: '建立企業人才培育制度，實現關鍵管理職務百分之百內部晉升與低離職率目標',
+        deadline: '六個月內完成各職級晉升考核標準、儲備店長梯隊與年資分紅激勵制度建置',
+        gaps: [
+          '店長與主任職級缺乏標準化訓練與財務損益管理考核門檻',
+          '核心人才晉升路徑不明確，關鍵崗位離職導致門市營運波動',
+          '年度分紅與年資貢獻、在職穩定度尚未建立透明量化試算機制'
+        ].join('\n'),
+        resources: '由總監與處長主持管理學院實戰考核、建立儲備店長輪調制度、落實年度分紅與在職審計歸戶制度',
+        milestones: [
+          '第二個月：頒布廚助、員工、主任至店長之四階職能與損益考核標準',
+          '第四個月：完成首批十五名儲備主任與店長實戰輪調與財務審計測驗',
+          '第六個月：關鍵管理職缺內部晉升率達百分之百，核心團隊離職率降至百分之五以下'
+        ]
+      }
+    ];
+
+    let latestSimResultText = '';
+
+    function applyStrategyPreset(idx) {
+      const p = STRATEGY_PRESETS[idx];
+      if (!p) return;
+      document.getElementById('s-goal').value = p.goal;
+      document.getElementById('s-deadline').value = p.deadline;
+      document.getElementById('s-gaps').value = p.gaps;
+      document.getElementById('s-resources').value = p.resources;
+      setMilestonesList(p.milestones);
+      document.getElementById('sim-source-indicator').textContent = '已載入預設戰略選項';
+      executeReverseCalculation(true);
+    }
+
+    function initMilestonesList() {
+      setMilestonesList(['', '']);
+    }
+
+    function setMilestonesList(items) {
+      const container = document.getElementById('milestones-list-container');
+      if (!container) return;
+      const list = (items && items.length > 0) ? items : [''];
+      container.innerHTML = list.map((val, idx) => createMilestoneRowHtml(idx, val)).join('');
+    }
+
+    function createMilestoneRowHtml(idx, val) {
+      return `
+        <div class="milestone-item flex items-center gap-2">
+          <span class="text-xs font-black text-goldPrimary w-12 shrink-0">節點 ${idx + 1}</span>
+          <input type="text" value="${escapeStr(val)}" placeholder="輸入階段性里程碑與驗收標準"
+            class="milestone-input flex-1 px-3 py-2 rounded-lg bg-obsidian border border-goldPrimary/35 focus:border-goldBright focus:outline-none text-xs text-textPure placeholder-textMute" />
+          <button type="button" onclick="removeMilestoneRow(this)"
+            class="px-2.5 py-2 rounded-lg bg-obsidian hover:bg-auditRed/20 border border-auditRed/40 text-xs font-black text-auditRed cursor-pointer">
+            刪除
+          </button>
+        </div>
+      `;
+    }
+
+    function addMilestoneRow() {
+      const container = document.getElementById('milestones-list-container');
+      if (!container) return;
+      const count = container.querySelectorAll('.milestone-item').length;
+      const wrapper = document.createElement('div');
+      wrapper.innerHTML = createMilestoneRowHtml(count, '');
+      container.appendChild(wrapper.firstElementChild);
+      renumberMilestones();
+    }
+
+    function removeMilestoneRow(btn) {
+      const container = document.getElementById('milestones-list-container');
+      if (!container) return;
+      const items = container.querySelectorAll('.milestone-item');
+      if (items.length <= 1) {
+        pushNotify('至少須保留一個階段性里程碑節點');
+        return;
+      }
+      btn.closest('.milestone-item').remove();
+      renumberMilestones();
+    }
+
+    function renumberMilestones() {
+      const items = document.querySelectorAll('#milestones-list-container .milestone-item');
+      items.forEach((item, i) => {
+        const label = item.querySelector('span');
+        if (label) label.textContent = `節點 ${i + 1}`;
+      });
+    }
+
+    function getMilestonesValues() {
+      return Array.from(document.querySelectorAll('#milestones-list-container .milestone-input'))
+        .map(inp => inp.value.trim())
+        .filter(Boolean);
+    }
+
+    function resetSimulatorForm() {
+      document.getElementById('s-goal').value = '';
+      document.getElementById('s-deadline').value = '';
+      document.getElementById('s-gaps').value = '';
+      document.getElementById('s-resources').value = '';
+      initMilestonesList();
+      document.getElementById('sim-source-indicator').textContent = '手動設定參數';
+      document.getElementById('sim-result-title').textContent = '待設定策略參數並啟動結果倒推演算';
+      latestSimResultText = '';
+      document.getElementById('sim-output-area').innerHTML = `
+        <div class="rounded-xl bg-obsidian/90 border border-goldPrimary/30 p-8 text-center">
+          <div class="text-sm font-black text-goldBright mb-1">待啟動結果倒推演算</div>
+          <p class="text-xs text-textSub">請點選上方四大預設戰略選項，或於左側輸入最終獲利目標、預計完成時間、目前存在問題、所需配置資源與階段性里程碑後點擊「啟動結果倒推演算」。</p>
+        </div>
+      `;
+      pushNotify('已清空目標倒推分析套件欄位');
+    }
+
+    function splitNonEmptyLines(text) {
+      return String(text || '')
+        .split('\n')
+        .map(line => line.trim())
+        .filter(Boolean);
+    }
+
+    function executeReverseCalculation(notify = true) {
+      const goal = document.getElementById('s-goal').value.trim();
+      const deadline = document.getElementById('s-deadline').value.trim();
+      const gapsList = splitNonEmptyLines(document.getElementById('s-gaps').value);
+      const resources = document.getElementById('s-resources').value.trim();
+      const milestonesList = getMilestonesValues();
+
+      if (!goal || !deadline || gapsList.length === 0 || !resources || milestonesList.length === 0) {
+        pushNotify('請完整填寫最終獲利目標、預計完成時間、目前存在問題、所需配置資源與階段性里程碑');
+        return;
+      }
+
+      document.getElementById('sim-result-title').textContent = goal;
+
+      const sixStages = [
+        {
+          num: '一',
+          name: '最終結果',
+          focus: `鎖定最終獲利目標「${goal}」，並以「${deadline}」作為不可延誤之總驗收死線。`,
+          boundary: '最高決策者定調目標數值，各級主管不得以任何理由下修稅後淨利或毛利驗收底線。',
+          criteria: '損益表稅後淨利與自由現金流同步達標，正式啟動年度分紅審計核發程序。'
+        },
+        {
+          num: '二',
+          name: '階段目標',
+          focus: `依序落實以下 ${milestonesList.length} 項逆向切分里程碑：${milestonesList.join('；')}。`,
+          boundary: '各階段專案負責人全權對該期里程碑交付物負責，跨部門與門市協作依死線強制對齊。',
+          criteria: '每階段截止日當週召開財務審計會議，前階段未通過驗收前凍結後續擴張預算。'
+        },
+        {
+          num: '三',
+          name: '現況缺口',
+          focus: `優先消弭以下 ${gapsList.length} 項關鍵缺口：${gapsList.join('；')}。`,
+          boundary: '財務與營運主管共同核對缺口數據根因，禁止掩蓋虧損科目或延遲回報異常。',
+          criteria: '每項現況缺口均已完成財務影響量化，並對應至具體改善責任人。'
+        },
+        {
+          num: '四',
+          name: '解決策略',
+          focus: `集中調度「${resources}」，針對首要缺口「${gapsList[0]}」建立前置防呆與費用審計紅線。`,
+          boundary: '預算核准權限嚴格綁定預期毛利回收金額，嚴禁無量化產出之平均資源分配。',
+          criteria: '資源配置與預算紅線清單核定簽署完成，標準作業程序與分紅審計規則正式啟用。'
+        },
+        {
+          num: '五',
+          name: '執行任務',
+          focus: `今日立即啟動首期任務「${milestonesList[0]}」，建立每週實際數據與倒推基準線比對節奏。`,
+          boundary: '現場執行團隊嚴格依標準作業程序執行，週檢核會議僅聚焦偏差原因與修正對策。',
+          criteria: '週任務完成率達百分之百，任何指標偏離基準線於當週提出並執行修正方案。'
+        },
+        {
+          num: '六',
+          name: '成果驗證',
+          focus: `完成會計三大報表交叉勾稽驗證，確認所有現況缺口徹底根除並啟動年度獲利分紅結算。`,
+          boundary: '財會部門獨立執行最終報表結算核驗，營運部門負責將成功標準複製至全體門市。',
+          criteria: `於「${deadline}」完成最終結算，兌現稅後淨利提升目標並完成分紅與保留盈餘歸戶。`
+        }
+      ];
+
+      const positions = [75, 225, 375, 525, 675, 825];
+      const svgNodesMarkup = sixStages.map((st, idx) => {
+        const x = positions[idx];
+        const isTerminal = idx === 0 || idx === 5;
+        return `
+          <g class="cursor-pointer" onclick="focusSimCard(${idx})" transform="translate(${x}, 62)">
+            <circle r="23" fill="${isTerminal ? '#102E24' : '#061410'}" stroke="${isTerminal ? '#F3D06B' : '#D4AF37'}" stroke-width="${isTerminal ? '2.4' : '1.6'}" />
+            <text y="5" text-anchor="middle" fill="${isTerminal ? '#F3D06B' : '#F8FAFC'}" font-size="12" font-weight="900">${st.num}</text>
+            <text y="-33" text-anchor="middle" fill="${isTerminal ? '#F3D06B' : '#F8FAFC'}" font-size="11" font-weight="900">${st.name}</text>
+            <text y="40" text-anchor="middle" fill="#C2D1CC" font-size="10">階段${st.num}</text>
+          </g>
+        `;
+      }).join('');
+
+      const cardsMarkup = sixStages.map((st, idx) => `
+        <div id="exec-stage-card-${idx}" class="rounded-xl p-4 bg-obsidian/90 border border-goldPrimary/40 space-y-2.5 transition-all">
+          <div class="flex items-center justify-between pb-2 border-b border-goldPrimary/25">
+            <span class="text-xs font-black text-goldBright">階段${st.num}｜${st.name}</span>
+            <span class="text-[11px] font-bold text-textMute">結構化執行定義卡</span>
+          </div>
+          <div class="text-xs leading-relaxed">
+            <strong class="text-goldPrimary block mb-0.5">執行重點：</strong>
+            <p class="text-textPure">${escapeStr(st.focus)}</p>
+          </div>
+          <div class="text-xs leading-relaxed">
+            <strong class="text-textSub block mb-0.5">責任邊界：</strong>
+            <p class="text-textPure">${escapeStr(st.boundary)}</p>
+          </div>
+          <div class="text-xs leading-relaxed p-2.5 rounded-lg bg-emeraldDeep border border-auditGreen/35">
+            <strong class="text-auditGreen block mb-0.5">驗收標準：</strong>
+            <p class="text-textPure">${escapeStr(st.criteria)}</p>
+          </div>
+        </div>
+      `).join('');
+
+      document.getElementById('sim-output-area').innerHTML = `
+        <div class="bg-obsidian/95 rounded-xl border border-goldPrimary/35 p-3 sm:p-4 mb-5 overflow-x-auto">
+          <svg viewBox="0 0 900 125" class="w-full min-w-[660px] h-auto select-none">
+            <defs>
+              <marker id="simArrowGold" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="5" markerHeight="5" orient="auto">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="#F3D06B" />
+              </marker>
+            </defs>
+            <line x1="75" y1="62" x2="825" y2="62" stroke="#102E24" stroke-width="5" stroke-linecap="round" />
+            <line x1="75" y1="62" x2="825" y2="62" stroke="#D4AF37" stroke-width="2.8" class="anim-flow-forward" marker-end="url(#simArrowGold)" />
+            <circle r="4.5" fill="#F3D06B">
+              <animateMotion dur="3.6s" repeatCount="indefinite" path="M 75 62 L 825 62" />
+            </circle>
+            ${svgNodesMarkup}
+          </svg>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+          ${cardsMarkup}
+        </div>
+      `;
+
+      latestSimResultText = [
+        `【經營策略 預算審計 財務診斷系統｜目標倒推執行指令】`,
+        `最終獲利目標：${goal}`,
+        `預計完成時間：${deadline}`,
+        `所需配置資源：${resources}`,
+        '',
+        ...sixStages.map(st => [
+          `階段${st.num}｜${st.name}`,
+          `・執行重點：${st.focus}`,
+          `・責任邊界：${st.boundary}`,
+          `・驗收標準：${st.criteria}`
+        ].join('\n'))
+      ].join('\n');
+
+      if (notify) {
+        pushNotify('已完成六階段目標倒推演算');
+      }
+    }
+
+    function focusSimCard(idx) {
+      for (let i = 0; i < 6; i++) {
+        const card = document.getElementById(`exec-stage-card-${i}`);
+        if (!card) continue;
+        if (i === idx) {
+          card.classList.add('ring-2', 'ring-goldBright');
+          card.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        } else {
+          card.classList.remove('ring-2', 'ring-goldBright');
+        }
+      }
+    }
+
+    function copyCompleteCommand() {
+      if (!latestSimResultText) {
+        executeReverseCalculation(false);
+      }
+      if (!latestSimResultText) return;
+      copyToClipboard(latestSimResultText, '已複製完整執行指令至剪貼簿');
+    }
+
+    // ========================================================================
+    // 5. 分頁四（四、門市名冊）與 分頁五（五、年度分紅設定與試算）雙向即時連動核心
+    // ========================================================================
+    const DEFAULT_TEN_ROLES = [
+      { id: 'role_01', name: '股東', pct: 25 },
+      { id: 'role_02', name: '處長', pct: 12 },
+      { id: 'role_03', name: '副處長', pct: 10 },
+      { id: 'role_04', name: '協理', pct: 10 },
+      { id: 'role_05', name: '督導', pct: 10 },
+      { id: 'role_06', name: '總監', pct: 8 },
+      { id: 'role_07', name: '店長', pct: 10 },
+      { id: 'role_08', name: '主任', pct: 6 },
+      { id: 'role_09', name: '員工', pct: 5 },
+      { id: 'role_10', name: '廚助', pct: 4 }
+    ];
+
+    function buildDefault22StoresList() {
+      const list = [];
+      for (let i = 1; i <= 22; i++) {
+        const pad = String(i).padStart(2, '0');
+        let region = '北區';
+        if (i >= 9 && i <= 15) region = '中區';
+        else if (i >= 16) region = '南區';
+
+        list.push({
+          id: `store_${pad}`,
+          code: `店別-${pad}`,
+          name: `第 ${pad} 店`,
+          region,
+          status: '正常營業'
+        });
+      }
+      return list;
+    }
+
+    let storesList = [];
+    let employeesList = []; // { id, empCode, empName, storeId, roleName, years, isResigned }
+    let rolesList = [];
+    let employmentStatusFilter = 'all'; // 'all' | 'active' | 'resigned'
+    let isStoreGridCollapsed = false;
+    let currentBonusViewMode = 'global'; // 'global' | 'store'
+    let latestExportBonusRows = [];
+
+    function loadPersistedData() {
+      try {
+        const rawStores = localStorage.getItem(STORAGE_STORES_KEY);
+        const parsedStores = rawStores ? JSON.parse(rawStores) : null;
+        if (Array.isArray(parsedStores) && parsedStores.length > 0) {
+          storesList = parsedStores;
+        } else {
+          storesList = buildDefault22StoresList();
+        }
+      } catch (e) {
+        storesList = buildDefault22StoresList();
+      }
+
+      try {
+        const rawEmp = localStorage.getItem(STORAGE_EMPLOYEES_KEY);
+        const parsedEmp = rawEmp ? JSON.parse(rawEmp) : null;
+        employeesList = Array.isArray(parsedEmp) ? parsedEmp : [];
+      } catch (e) {
+        employeesList = [];
+      }
+
+      try {
+        const rawRoles = localStorage.getItem(STORAGE_ROLES_KEY);
+        const parsedRoles = rawRoles ? JSON.parse(rawRoles) : null;
+        if (Array.isArray(parsedRoles) && parsedRoles.length > 0) {
+          rolesList = parsedRoles;
+        } else {
+          rolesList = JSON.parse(JSON.stringify(DEFAULT_TEN_ROLES));
+        }
+      } catch (e) {
+        rolesList = JSON.parse(JSON.stringify(DEFAULT_TEN_ROLES));
+      }
+    }
+
+    function savePersistedData() {
+      try {
+        localStorage.setItem(STORAGE_STORES_KEY, JSON.stringify(storesList));
+        localStorage.setItem(STORAGE_EMPLOYEES_KEY, JSON.stringify(employeesList));
+        localStorage.setItem(STORAGE_ROLES_KEY, JSON.stringify(rolesList));
+      } catch (e) {
+        // 忽略本地儲存限制異常
+      }
+    }
+
+    function syncAllSelectors() {
+      const storeOptions = storesList
+        .map(s => `<option value="${escapeStr(s.id)}">${escapeStr(s.code)}｜${escapeStr(s.name)}（${escapeStr(s.region)}）</option>`)
+        .join('');
+
+      const filterStoreSel = document.getElementById('roster-filter-store');
+      if (filterStoreSel) {
+        const prev = filterStoreSel.value;
+        filterStoreSel.innerHTML = `<option value="">全部門市篩選（共 ${storesList.length} 家）</option>` + storeOptions;
+        filterStoreSel.value = storesList.some(s => s.id === prev) ? prev : '';
+      }
+
+      const empStoreIn = document.getElementById('emp-store-in');
+      if (empStoreIn) {
+        const prevIn = empStoreIn.value;
+        empStoreIn.innerHTML = storeOptions;
+        if (storesList.some(s => s.id === prevIn)) empStoreIn.value = prevIn;
+      }
+
+      const bonusStoreSel = document.getElementById('bonus-single-store-select');
+      if (bonusStoreSel) {
+        const prevB = bonusStoreSel.value;
+        bonusStoreSel.innerHTML = storeOptions;
+        if (storesList.some(s => s.id === prevB)) bonusStoreSel.value = prevB;
+      }
+
+      const roleOptions = rolesList
+        .map(r => `<option value="${escapeStr(r.name)}">${escapeStr(r.name)}</option>`)
+        .join('');
+
+      const empRoleIn = document.getElementById('emp-role-in');
+      if (empRoleIn) {
+        const prevR = empRoleIn.value;
+        empRoleIn.innerHTML = roleOptions;
+        if (rolesList.some(r => r.name === prevR)) empRoleIn.value = prevR;
+      }
+    }
+
+    function toggleStoreGridCollapse() {
+      isStoreGridCollapsed = !isStoreGridCollapsed;
+      const wrapper = document.getElementById('stores-cards-wrapper');
+      const txt = document.getElementById('store-grid-toggle-text');
+      if (wrapper) {
+        if (isStoreGridCollapsed) wrapper.classList.add('hidden');
+        else wrapper.classList.remove('hidden');
+      }
+      if (txt) txt.textContent = isStoreGridCollapsed ? '展開門市卡片清單' : '收合門市卡片清單';
+    }
+
+    function renderStoreRosterModule() {
+      syncAllSelectors();
+
+      // 頂部四項核心數據
+      const totalStores = storesList.length;
+      const totalStaff = employeesList.length;
+      const resignedStaff = employeesList.filter(e => e.isResigned).length;
+      const activeStaff = totalStaff - resignedStaff;
+
+      document.getElementById('roster-kpi-stores').textContent = `${totalStores} 家`;
+      document.getElementById('roster-kpi-total-staff').textContent = `${totalStaff} 人`;
+      document.getElementById('roster-kpi-active-staff').textContent = `${activeStaff} 人`;
+      document.getElementById('roster-kpi-resigned-staff').textContent = `${resignedStaff} 人`;
+
+      // 渲染門市卡片清單
+      const cardsWrapper = document.getElementById('stores-cards-wrapper');
+      if (cardsWrapper) {
+        const currentFilterStoreId = document.getElementById('roster-filter-store').value;
+        cardsWrapper.innerHTML = storesList.map(st => {
+          const stEmps = employeesList.filter(e => e.storeId === st.id);
+          const stActive = stEmps.filter(e => !e.isResigned).length;
+          const stResigned = stEmps.filter(e => e.isResigned).length;
+          const isSelected = currentFilterStoreId === st.id;
+
+          return `
+            <div class="rounded-xl p-3.5 bg-obsidian/90 border ${isSelected ? 'border-goldBright ring-1 ring-goldBright' : 'border-goldPrimary/30'} space-y-2.5">
+              <div class="flex items-center justify-between gap-1.5">
+                <input type="text" value="${escapeStr(st.code)}" onchange="updateStoreMeta('${st.id}', 'code', this.value)"
+                  class="w-20 px-1.5 py-0.5 rounded bg-emeraldDeep border border-goldPrimary/30 text-[11px] font-black text-goldPrimary" />
+                <input type="text" value="${escapeStr(st.region)}" onchange="updateStoreMeta('${st.id}', 'region', this.value)"
+                  class="w-16 px-1.5 py-0.5 rounded bg-emeraldDeep border border-goldPrimary/25 text-[11px] font-bold text-textSub text-center" />
+                <select onchange="updateStoreMeta('${st.id}', 'status', this.value)"
+                  class="px-1.5 py-0.5 rounded bg-emeraldDeep border border-goldPrimary/25 text-[10px] font-bold text-auditGreen">
+                  <option value="正常營業" ${st.status === '正常營業' ? 'selected' : ''}>正常營業</option>
+                  <option value="籌備中" ${st.status === '籌備中' ? 'selected' : ''}>籌備中</option>
+                  <option value="整頓中" ${st.status === '整頓中' ? 'selected' : ''}>整頓中</option>
+                </select>
+              </div>
+
+              <div class="flex items-center justify-between gap-2">
+                <input type="text" value="${escapeStr(st.name)}" onchange="updateStoreMeta('${st.id}', 'name', this.value)"
+                  class="flex-1 px-2 py-1 rounded bg-emeraldDeep border border-goldPrimary/35 text-sm font-black text-textPure" />
+              </div>
+
+              <div class="flex items-center justify-between pt-2 border-t border-goldPrimary/20 text-[11px] num-tabular">
+                <div>
+                  <span class="text-auditGreen font-bold">在職 ${stActive} 人</span>
+                  <span class="text-textMute mx-1">｜</span>
+                  <span class="text-auditRed font-bold">離職 ${stResigned} 人</span>
+                </div>
+                <div class="flex items-center gap-1.5">
+                  <button type="button" onclick="quickFilterByStore('${st.id}')"
+                    class="px-2 py-0.5 rounded bg-emeraldCard hover:bg-emeraldHover border border-goldPrimary/45 font-bold text-goldBright cursor-pointer">
+                    篩選名冊
+                  </button>
+                  <button type="button" onclick="deleteStore('${st.id}')"
+                    class="px-1.5 py-0.5 rounded bg-obsidian hover:bg-auditRed/20 border border-auditRed/35 font-bold text-auditRed cursor-pointer">
+                    刪除
+                  </button>
+                </div>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      renderRosterTable();
+    }
+
+    function quickFilterByStore(storeId) {
+      const sel = document.getElementById('roster-filter-store');
+      if (!sel) return;
+      sel.value = (sel.value === storeId) ? '' : storeId;
+      renderStoreRosterModule();
+    }
+
+    function addNewStore() {
+      const code = document.getElementById('new-store-code').value.trim();
+      const name = document.getElementById('new-store-name').value.trim();
+      const region = document.getElementById('new-store-region').value.trim();
+      const status = document.getElementById('new-store-status').value;
+
+      if (!code || !name || !region) {
+        pushNotify('請完整輸入店別代碼、門市名稱與所屬督導區');
+        return;
+      }
+
+      const newId = 'store_' + Date.now();
+      storesList.push({
+        id: newId,
+        code,
+        name,
+        region,
+        status
+      });
+
+      document.getElementById('new-store-code').value = '';
+      document.getElementById('new-store-name').value = '';
+      document.getElementById('new-store-region').value = '';
+
+      savePersistedData();
+      renderStoreRosterModule();
+      recomputeBonusSystem();
+      pushNotify(`已新增門市「${code} ${name}」並同步至年度分紅試算`);
+    }
+
+    function updateStoreMeta(storeId, field, value) {
+      const clean = String(value).trim();
+      const st = storesList.find(s => s.id === storeId);
+      if (!st || !clean) return;
+      st[field] = clean;
+      savePersistedData();
+      syncAllSelectors();
+      renderRosterTable();
+      recomputeBonusSystem();
+    }
+
+    function deleteStore(storeId) {
+      if (storesList.length <= 1) {
+        pushNotify('至少須保留一家門市');
+        return;
+      }
+      const hasStaff = employeesList.some(e => e.storeId === storeId);
+      if (hasStaff) {
+        pushNotify('該門市尚有登錄人員，請先將人員調動或移除後再刪除門市');
+        return;
+      }
+      storesList = storesList.filter(s => s.id !== storeId);
+      savePersistedData();
+      renderStoreRosterModule();
+      recomputeBonusSystem();
+      pushNotify('已刪除該門市');
+    }
+
+    function setEmploymentStatusFilter(mode) {
+      employmentStatusFilter = mode;
+      ['all', 'active', 'resigned'].forEach(k => {
+        const btn = document.getElementById(`status-filter-${k}`);
+        if (!btn) return;
+        btn.className = (k === mode)
+          ? 'px-2.5 py-1 rounded-lg text-xs font-black bg-goldPrimary text-obsidian cursor-pointer'
+          : 'px-2.5 py-1 rounded-lg text-xs font-bold text-textSub hover:text-textPure cursor-pointer';
+      });
+      renderRosterTable();
+    }
+
+    function renderRosterTable() {
+      const tbody = document.getElementById('roster-employees-tbody');
+      if (!tbody) return;
+
+      const filterStoreId = document.getElementById('roster-filter-store').value;
+      const kw = document.getElementById('roster-search-kw').value.trim().toLowerCase();
+
+      const filtered = employeesList.filter(emp => {
+        if (filterStoreId && emp.storeId !== filterStoreId) return false;
+        if (employmentStatusFilter === 'active' && emp.isResigned) return false;
+        if (employmentStatusFilter === 'resigned' && !emp.isResigned) return false;
+        if (kw) {
+          const st = storesList.find(s => s.id === emp.storeId);
+          const stName = st ? `${st.code} ${st.name}` : '';
+          const match = emp.empCode.toLowerCase().includes(kw) ||
+            emp.empName.toLowerCase().includes(kw) ||
+            emp.roleName.toLowerCase().includes(kw) ||
+            stName.toLowerCase().includes(kw);
+          if (!match) return false;
+        }
+        return true;
+      });
+
+      if (filtered.length === 0) {
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="7" class="py-8 px-4 text-center text-xs text-textSub">
+              尚無符合條件之人員名冊資料，請於上方輸入員工編號、姓名、所屬門市、職務與年資新增人員。
+            </td>
+          </tr>
+        `;
+        return;
+      }
+
+      tbody.innerHTML = filtered.map(emp => {
+        const storeOpts = storesList.map(s =>
+          `<option value="${escapeStr(s.id)}" ${s.id === emp.storeId ? 'selected' : ''}>${escapeStr(s.code)}｜${escapeStr(s.name)}</option>`
+        ).join('');
+
+        const roleOpts = rolesList.map(r =>
+          `<option value="${escapeStr(r.name)}" ${r.name === emp.roleName ? 'selected' : ''}>${escapeStr(r.name)}</option>`
+        ).join('');
+
+        const statusBtnHtml = emp.isResigned
+          ? `<button type="button" onclick="toggleEmployeeResignedStatus('${emp.id}')"
+               class="px-3 py-1 rounded-lg bg-auditRed/20 hover:bg-auditRed/35 border border-auditRed text-auditRed font-black text-xs cursor-pointer transition-all">
+               已離職（不發放・點擊復職）
+             </button>`
+          : `<button type="button" onclick="toggleEmployeeResignedStatus('${emp.id}')"
+               class="px-3 py-1 rounded-lg bg-auditGreen/20 hover:bg-auditGreen/35 border border-auditGreen text-auditGreen font-black text-xs cursor-pointer transition-all">
+               在職中（點擊設為離職）
+             </button>`;
+
+        return `
+          <tr class="${emp.isResigned ? 'bg-auditRed/5' : ''} hover:bg-emeraldHover/45 transition-colors">
+            <td class="py-2.5 px-3">
+              <input type="text" value="${escapeStr(emp.empCode)}" onchange="updateEmployeeField('${emp.id}', 'empCode', this.value)"
+                class="w-24 px-2 py-1 rounded bg-obsidian border border-goldPrimary/30 font-bold text-goldBright" />
+            </td>
+            <td class="py-2.5 px-3">
+              <input type="text" value="${escapeStr(emp.empName)}" onchange="updateEmployeeField('${emp.id}', 'empName', this.value)"
+                class="w-24 px-2 py-1 rounded bg-obsidian border border-goldPrimary/30 font-black text-textPure" />
+            </td>
+            <td class="py-2.5 px-3">
+              <select onchange="updateEmployeeField('${emp.id}', 'storeId', this.value)"
+                class="px-2 py-1 rounded bg-obsidian border border-goldPrimary/30 text-textPure">${storeOpts}</select>
+            </td>
+            <td class="py-2.5 px-3">
+              <select onchange="updateEmployeeField('${emp.id}', 'roleName', this.value)"
+                class="px-2 py-1 rounded bg-obsidian border border-goldPrimary/30 text-textPure">${roleOpts}</select>
+            </td>
+            <td class="py-2.5 px-3 text-right">
+              <input type="number" step="0.5" min="0" value="${emp.years}" oninput="updateEmployeeField('${emp.id}', 'years', this.value)"
+                class="w-16 px-2 py-1 rounded bg-obsidian border border-goldPrimary/35 text-right font-bold text-textPure" />
+            </td>
+            <td class="py-2.5 px-3 text-center">
+              ${statusBtnHtml}
+            </td>
+            <td class="py-2.5 px-3 text-center">
+              <button type="button" onclick="deleteEmployee('${emp.id}')"
+                class="px-2.5 py-1 rounded bg-obsidian hover:bg-auditRed/20 border border-auditRed/40 text-xs font-bold text-auditRed cursor-pointer">
+                刪除
+              </button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function addNewEmployee() {
+      const empCode = document.getElementById('emp-code-in').value.trim();
+      const empName = document.getElementById('emp-name-in').value.trim();
+      const storeId = document.getElementById('emp-store-in').value;
+      const roleName = document.getElementById('emp-role-in').value;
+      const years = Math.max(0, parseFloat(document.getElementById('emp-years-in').value) || 0);
+
+      if (!empCode || !empName || !storeId || !roleName) {
+        pushNotify('請完整輸入員工編號、姓名、所屬門市與職務');
+        return;
+      }
+
+      employeesList.push({
+        id: 'emp_' + Date.now() + '_' + Math.floor(Math.random() * 10000),
+        empCode,
+        empName,
+        storeId,
+        roleName,
+        years,
+        isResigned: false
+      });
+
+      document.getElementById('emp-code-in').value = '';
+      document.getElementById('emp-name-in').value = '';
+      document.getElementById('emp-years-in').value = '1';
+
+      savePersistedData();
+      renderStoreRosterModule();
+      recomputeBonusSystem();
+      pushNotify(`已新增在職人員「${empCode} ${empName}」並同步至年度分紅試算`);
+    }
+
+    function updateEmployeeField(empId, field, value) {
+      const item = employeesList.find(e => e.id === empId);
+      if (!item) return;
+      if (field === 'years') {
+        item.years = Math.max(0, parseFloat(value) || 0);
+      } else {
+        const clean = String(value).trim();
+        if (!clean) return;
+        item[field] = clean;
+      }
+      savePersistedData();
+      renderStoreRosterModule();
+      recomputeBonusSystem();
+    }
+
+    function toggleEmployeeResignedStatus(empId) {
+      const item = employeesList.find(e => e.id === empId);
+      if (!item) return;
+      item.isResigned = !item.isResigned;
+      savePersistedData();
+      renderStoreRosterModule();
+      recomputeBonusSystem();
+      if (item.isResigned) {
+        pushNotify(`「${item.empCode} ${item.empName}」已設為離職狀態：不發放獎金，原預估金額已轉入保留盈餘待分配`);
+      } else {
+        pushNotify(`「${item.empCode} ${item.empName}」已恢復在職狀態並納入分紅核發`);
+      }
+    }
+
+    function deleteEmployee(empId) {
+      employeesList = employeesList.filter(e => e.id !== empId);
+      savePersistedData();
+      renderStoreRosterModule();
+      recomputeBonusSystem();
+      pushNotify('已從門市名冊移除該人員紀錄');
+    }
+
+    // 門市名冊範本下載、電子名冊匯入、完整名冊匯出
+    function downloadStoreRosterTemplate() {
+      const header = ['員工編號', '姓名', '店別代碼', '門市名稱', '職務', '年資', '任職狀態'];
+      const rows = [
+        header,
+        ['', '', '店別-01', '第 01 店', '店長', '1', '在職']
+      ];
+
+      if (typeof XLSX !== 'undefined') {
+        const wb = XLSX.utils.book_new();
+        const ws = XLSX.utils.aoa_to_sheet(rows);
+        ws['!cols'] = [{ wch: 14 }, { wch: 14 }, { wch: 12 }, { wch: 14 }, { wch: 12 }, { wch: 10 }, { wch: 12 }];
+        XLSX.utils.book_append_sheet(wb, ws, '門市名冊匯入範本');
+        XLSX.writeFile(wb, '企業門市名冊標準匯入範本.xlsx');
+        pushNotify('已下載門市名冊匯入範本');
+      } else {
+        const csvContent = '\uFEFF' + rows.map(r => r.join(',')).join('\n');
+        const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+        const link = document.createElement('a');
+        link.href = URL.createObjectURL(blob);
+        link.download = '企業門市名冊標準匯入範本.csv';
+        link.click();
+        pushNotify('已下載門市名冊匯入範本');
+      }
+    }
+
+    function handleRosterFileImport(e) {
+      const file = e.target && e.target.files && e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      const isPlainCsv = /\.csv$|\.txt$/i.test(file.name);
+
+      reader.onload = function (evt) {
+        try {
+          let rows = [];
+          if (typeof XLSX !== 'undefined' && !isPlainCsv) {
+            const data = new Uint8Array(evt.target.result);
+            const wb = XLSX.read(data, { type: 'array' });
+            const ws = wb.Sheets[wb.SheetNames[0]];
+            rows = XLSX.utils.sheet_to_json(ws, { header: 1, defval: '' });
+          } else {
+            const text = new TextDecoder('utf-8').decode(new Uint8Array(evt.target.result));
+            rows = parseCsvTextToRows(text);
+          }
+
+          let count = 0;
+          rows.forEach((r, idx) => {
+            if (!r || r.length < 5) return;
+            const empCode = String(r[0] || '').trim();
+            const empName = String(r[1] || '').trim();
+            const storeCode = String(r[2] || '').trim();
+            const storeName = String(r[3] || '').trim();
+            const roleName = String(r[4] || '').trim();
+            const years = Math.max(0, parseFloat(r[5]) || 0);
+            const statusText = String(r[6] || '').trim();
+
+            if (idx === 0 && (empCode.includes('員工編號') || empName.includes('姓名'))) return;
+            if (!empCode || !empName || !roleName) return;
+
+            let targetStore = storesList.find(s => s.code === storeCode || s.name === storeName);
+            if (!targetStore) {
+              targetStore = {
+                id: 'store_' + Date.now() + '_' + idx,
+                code: storeCode || `店別-${storesList.length + 1}`,
+                name: storeName || `新增門市 ${storesList.length + 1}`,
+                region: '北區',
+                status: '正常營業'
+              };
+              storesList.push(targetStore);
+            }
+
+            if (!rolesList.some(rc => rc.name === roleName)) {
+              rolesList.push({ id: 'role_' + Date.now() + '_' + idx, name: roleName, pct: 0 });
+            }
+
+            const isResigned = statusText.includes('離職');
+            employeesList.push({
+              id: 'emp_' + Date.now() + '_' + idx + '_' + Math.floor(Math.random() * 1000),
+              empCode,
+              empName,
+              storeId: targetStore.id,
+              roleName,
+              years,
+              isResigned
+            });
+            count++;
+          });
+
+          savePersistedData();
+          renderStoreRosterModule();
+          recomputeBonusSystem();
+          pushNotify(`電子名冊匯入完成，共匯入 ${count} 筆人員資料`);
+        } catch (err) {
+          pushNotify('電子名冊匯入失敗，請確認檔案格式');
+        }
+      };
+
+      reader.readAsArrayBuffer(file);
+      e.target.value = '';
+    }
+
+    function exportFullStoreRoster() {
+      const header = ['員工編號', '姓名', '店別代碼', '門市名稱', '所屬督導區', '職務', '年資（年）', '任職狀態'];
+      const rows = [header, ...employeesList.map(emp => {
+        const st = storesList.find(s => s.id === emp.storeId);
+        return [
+          emp.empCode,
+          emp.empName,
+          st ? st.code : '',
+          st ? st.name : '',
+          st ? st.region : '',
+          emp.roleName,
+          emp.years,
+          emp.isResigned ? '已離職' : '在職'
+        ];
+      })];
+
+      if (typeof XLSX !== 'undefined') {
+        const wb = XLSX.utils.book_new();
+        const ws = XLSX.utils.aoa_to_sheet(rows);
+        ws['!cols'] = [{ wch: 14 }, { wch: 14 }, { wch: 12 }, { wch: 14 }, { wch: 12 }, { wch: 12 }, { wch: 12 }, { wch: 12 }];
+        XLSX.utils.book_append_sheet(wb, ws, '完整門市名冊');
+        XLSX.writeFile(wb, '企業完整門市名冊.xlsx');
+        pushNotify('已匯出完整門市名冊');
+      } else {
+        const csvContent = '\uFEFF' + rows.map(r => r.join(',')).join('\n');
+        const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+        const link = document.createElement('a');
+        link.href = URL.createObjectURL(blob);
+        link.download = '企業完整門市名冊.csv';
+        link.click();
+        pushNotify('已匯出完整門市名冊');
+      }
+    }
+
+    // ========================================================================
+    // 6. 分頁五：五、年度分紅設定與試算（保留盈餘提撥 + 離職攔截歸入保留盈餘待分配）
+    // ========================================================================
+    function pullNetProfitFromFinanceTab() {
+      if (!latestFinancialSnapshot || latestFinancialSnapshot.netCur <= 0) {
+        pushNotify('第二分頁損益表尚無大於零之稅後淨利數據，請先輸入或手動填寫年度可分配獲利總額');
+        return;
+      }
+      const val = Math.round(latestFinancialSnapshot.netCur);
+      document.getElementById('bonus-profit-pool').value = val;
+      recomputeBonusSystem();
+      pushNotify(`已帶入稅後淨利 ${formatCurrencyYuan(val)} 元作為年度可分配獲利總額`);
+    }
+
+    function syncRetainedSliderFromInput(val) {
+      const clamped = Math.min(100, Math.max(0, parseFloat(val) || 0));
+      document.getElementById('bonus-retained-pct-slider').value = clamped;
+      recomputeBonusSystem();
+    }
+
+    function syncRetainedInputFromSlider(val) {
+      const clamped = Math.min(100, Math.max(0, parseFloat(val) || 0));
+      document.getElementById('bonus-retained-pct-input').value = clamped;
+      recomputeBonusSystem();
+    }
+
+    function setEqualRoleWeightMode() {
+      document.getElementById('bonus-seniority-pct').value = '0';
+      recomputeBonusSystem();
+      pushNotify('已切換為同職等均分模式（年資加權係數 0%）');
+    }
+
+    function addRoleFromBonusPage() {
+      const nameEl = document.getElementById('bonus-new-role-name');
+      const pctEl = document.getElementById('bonus-new-role-pct');
+      const name = nameEl.value.trim();
+      const pct = Math.max(0, parseFloat(pctEl.value) || 0);
+
+      if (!name) {
+        pushNotify('請輸入新職務名稱');
+        return;
+      }
+      if (rolesList.some(r => r.name === name)) {
+        pushNotify('此職務名稱已存在，請直接於下方矩陣修改佔比');
+        return;
+      }
+
+      rolesList.push({
+        id: 'role_' + Date.now(),
+        name,
+        pct
+      });
+      nameEl.value = '';
+      pctEl.value = '';
+
+      savePersistedData();
+      syncAllSelectors();
+      recomputeBonusSystem();
+      pushNotify(`已新增自訂職務「${name}（${pct.toFixed(1)}%）」，並同步至門市名冊`);
+    }
+
+    function updateRolePct(roleId, val) {
+      const r = rolesList.find(item => item.id === roleId);
+      if (!r) return;
+      r.pct = Math.max(0, parseFloat(val) || 0);
+      savePersistedData();
+      recomputeBonusSystem();
+    }
+
+    function updateRoleName(roleId, newName) {
+      const clean = newName.trim();
+      const r = rolesList.find(item => item.id === roleId);
+      if (!r || !clean) return;
+      const oldName = r.name;
+      r.name = clean;
+      employeesList.forEach(emp => {
+        if (emp.roleName === oldName) emp.roleName = clean;
+      });
+      savePersistedData();
+      syncAllSelectors();
+      renderRosterTable();
+      recomputeBonusSystem();
+    }
+
+    function deleteRole(roleId) {
+      if (rolesList.length <= 1) {
+        pushNotify('至少須保留一項職務');
+        return;
+      }
+      const target = rolesList.find(item => item.id === roleId);
+      rolesList = rolesList.filter(item => item.id !== roleId);
+      if (target && rolesList.length > 0) {
+        const fallback = rolesList[0].name;
+        employeesList.forEach(emp => {
+          if (emp.roleName === target.name) emp.roleName = fallback;
+        });
+      }
+      savePersistedData();
+      syncAllSelectors();
+      renderRosterTable();
+      recomputeBonusSystem();
+    }
+
+    function switchBonusViewMode(mode) {
+      currentBonusViewMode = mode;
+      const globalBtn = document.getElementById('bonus-mode-global-btn');
+      const storeBtn = document.getElementById('bonus-mode-store-btn');
+      const storeBar = document.getElementById('bonus-store-selector-bar');
+
+      if (mode === 'global') {
+        globalBtn.className = 'px-4 py-2 rounded-lg text-xs font-black bg-gradient-to-r from-goldPrimary to-goldBright text-obsidian shadow transition-all cursor-pointer';
+        storeBtn.className = 'px-4 py-2 rounded-lg text-xs font-bold text-textSub hover:text-textPure transition-all cursor-pointer';
+        storeBar.classList.add('hidden');
+      } else {
+        storeBtn.className = 'px-4 py-2 rounded-lg text-xs font-black bg-gradient-to-r from-goldPrimary to-goldBright text-obsidian shadow transition-all cursor-pointer';
+        globalBtn.className = 'px-4 py-2 rounded-lg text-xs font-bold text-textSub hover:text-textPure transition-all cursor-pointer';
+        storeBar.classList.remove('hidden');
+      }
+      recomputeBonusSystem();
+    }
+
+    function recomputeBonusSystem() {
+      syncAllSelectors();
+
+      // 1. 讀取財務基數、分紅保留盈餘提撥比例（%）、年資加權係數（%）
+      const totalProfitBase = Math.max(0, parseFloat(document.getElementById('bonus-profit-pool').value) || 0);
+      const retainedPct = Math.min(100, Math.max(0, parseFloat(document.getElementById('bonus-retained-pct-input').value) || 0));
+      const seniorityPct = Math.max(0, parseFloat(document.getElementById('bonus-seniority-pct').value) || 0);
+      const seniorityMultiplier = seniorityPct / 100;
+
+      // 基礎保留盈餘提撥金額 & 可分配分紅總池
+      const baseRetainedAmount = totalProfitBase * (retainedPct / 100);
+      const distributablePool = totalProfitBase - baseRetainedAmount;
+
+      document.getElementById('bonus-base-retained-display').textContent = `${formatCurrencyYuan(baseRetainedAmount)} 元`;
+      document.getElementById('bonus-distributable-pool-display').textContent = `${formatCurrencyYuan(distributablePool)} 元`;
+
+      // 2. 檢核職務佔比合計
+      const totalRolePct = rolesList.reduce((acc, r) => acc + (parseFloat(r.pct) || 0), 0);
+      const statusBadge = document.getElementById('roles-pct-status-badge');
+      if (Math.abs(totalRolePct - 100) < 0.05) {
+        statusBadge.className = 'px-3 py-1.5 rounded-lg text-xs font-black bg-auditGreen/20 text-auditGreen num-tabular';
+        statusBadge.textContent = `總佔比合計：${totalRolePct.toFixed(1)}%（檢核平衡）`;
+      } else if (totalRolePct > 100.05) {
+        statusBadge.className = 'px-3 py-1.5 rounded-lg text-xs font-black bg-auditRed/20 text-auditRed num-tabular';
+        statusBadge.textContent = `總佔比超額：${totalRolePct.toFixed(1)}%（超出 ${(totalRolePct - 100).toFixed(1)}%）`;
+      } else {
+        statusBadge.className = 'px-3 py-1.5 rounded-lg text-xs font-black bg-goldPrimary/20 text-goldBright num-tabular';
+        statusBadge.textContent = `總佔比合計：${totalRolePct.toFixed(1)}%（尚餘 ${(100 - totalRolePct).toFixed(1)}% 未分配）`;
+      }
+
+      // 3. 計算各職務總提撥池，並依該職務全體登錄人員（含在職與已離職）計算原預估分紅金額
+      // 規則核心：先核算每人原預估分紅金額；若為「在職」則全額核發，若為「已離職」則實際發放為 0 元，原預估分紅全數攔截併入「保留盈餘待分配」！
+      const roleAuditMap = {};
+      rolesList.forEach(r => {
+        const members = employeesList.filter(e => e.roleName === r.name);
+        const totalWeight = members.reduce((sum, m) => sum + (1 + (m.years || 0) * seniorityMultiplier), 0);
+        const rolePool = distributablePool * ((parseFloat(r.pct) || 0) / 100);
+        const unitAmount = totalWeight > 0 ? rolePool / totalWeight : 0;
+
+        let activeCount = 0;
+        let resignedCount = 0;
+        let activePayoutSum = 0;
+        let resignedInterceptSum = 0;
+
+        members.forEach(m => {
+          const w = 1 + (m.years || 0) * seniorityMultiplier;
+          const est = unitAmount * w;
+          if (m.isResigned) {
+            resignedCount++;
+            resignedInterceptSum += est;
+          } else {
+            activeCount++;
+            activePayoutSum += est;
+          }
+        });
+
+        const unallocatedEmptyPool = members.length === 0 ? rolePool : 0;
+
+        roleAuditMap[r.name] = {
+          role: r,
+          rolePool,
+          unitAmount,
+          activeCount,
+          resignedCount,
+          activePayoutSum,
+          resignedInterceptSum,
+          unallocatedEmptyPool
+        };
+      });
+
+      // 逐筆計算每位員工明細
+      const allEvaluatedEmployees = employeesList.map(emp => {
+        const st = storesList.find(s => s.id === emp.storeId);
+        const w = 1 + (emp.years || 0) * seniorityMultiplier;
+        const rStat = roleAuditMap[emp.roleName];
+        const estimatedBonus = rStat ? rStat.unitAmount * w : 0;
+        const actualPaid = emp.isResigned ? 0 : estimatedBonus;
+        const divertedToRetained = emp.isResigned ? estimatedBonus : 0;
+
+        return {
+          ...emp,
+          storeCode: st ? st.code : '',
+          storeName: st ? st.name : '未指定門市',
+          weight: w,
+          estimatedBonus,
+          actualPaid,
+          divertedToRetained
+        };
+      });
+
+      // 4. 全集團四大審計總指標彙算與 100% 帳務平衡驗證
+      const totalActualPayout = allEvaluatedEmployees.reduce((acc, item) => acc + item.actualPaid, 0);
+      const totalResignedIntercept = allEvaluatedEmployees.reduce((acc, item) => acc + item.divertedToRetained, 0);
+      const totalEmptyRoleUnallocated = Object.values(roleAuditMap).reduce((acc, s) => acc + s.unallocatedEmptyPool, 0);
+      // 若職務總佔比未滿 100%，未配置百分比部分亦保留於保留盈餘待分配池中
+      const unconfiguredPctPool = Math.max(0, distributablePool - Object.values(roleAuditMap).reduce((acc, s) => acc + s.rolePool, 0));
+
+      const totalRetainedPending = baseRetainedAmount + totalResignedIntercept + totalEmptyRoleUnallocated + unconfiguredPctPool;
+
+      const activeHeadcount = allEvaluatedEmployees.filter(e => !e.isResigned).length;
+      const resignedHeadcount = allEvaluatedEmployees.filter(e => e.isResigned).length;
+
+      document.getElementById('audit-kpi-total-base').textContent = `${formatCurrencyYuan(totalProfitBase)} 元`;
+      document.getElementById('audit-kpi-actual-payout').textContent = `${formatCurrencyYuan(totalActualPayout)} 元`;
+      document.getElementById('audit-kpi-active-note').textContent = `在職核發人數：${activeHeadcount} 人`;
+      document.getElementById('audit-kpi-resigned-intercept').textContent = `${formatCurrencyYuan(totalResignedIntercept)} 元`;
+      document.getElementById('audit-kpi-resigned-note').textContent = `已離職攔截人次：${resignedHeadcount} 人次（全數轉入保留盈餘）`;
+      document.getElementById('audit-kpi-retained-pending').textContent = `${formatCurrencyYuan(totalRetainedPending)} 元`;
+      document.getElementById('audit-kpi-retained-breakdown').textContent =
+        `基礎保留盈餘 ${formatCurrencyYuan(baseRetainedAmount)} ＋ 離職回收 ${formatCurrencyYuan(totalResignedIntercept)} ＋ 未分配餘額 ${formatCurrencyYuan(totalEmptyRoleUnallocated + unconfiguredPctPool)}`;
+
+      document.getElementById('audit-balance-equation').textContent =
+        `${formatCurrencyYuan(totalActualPayout)} 元 ＋ ${formatCurrencyYuan(totalRetainedPending)} 元 ＝ ${formatCurrencyYuan(totalActualPayout + totalRetainedPending)} 元`;
+
+      // 5. 渲染職務分配比例設定矩陣表格
+      const rolesTbody = document.getElementById('bonus-roles-tbody');
+      if (rolesTbody) {
+        rolesTbody.innerHTML = rolesList.map((r, idx) => {
+          const st = roleAuditMap[r.name];
+          return `
+            <tr class="hover:bg-emeraldHover/45 transition-colors">
+              <td class="py-2 px-3 font-bold text-textMute">${idx + 1}</td>
+              <td class="py-2 px-3">
+                <input type="text" value="${escapeStr(r.name)}" onchange="updateRoleName('${r.id}', this.value)"
+                  class="w-32 sm:w-36 px-2.5 py-1 rounded bg-obsidian border border-goldPrimary/25 text-xs font-black text-textPure focus:outline-none focus:border-goldBright" />
+              </td>
+              <td class="py-2 px-3 text-right">
+                <div class="inline-flex items-center gap-1">
+                  <input type="number" step="0.5" min="0" max="100" value="${r.pct}" oninput="updateRolePct('${r.id}', this.value)"
+                    class="w-20 px-2 py-1 rounded bg-obsidian border border-goldPrimary/45 text-right text-xs font-black text-goldBright" />
+                  <span class="text-textSub">%</span>
+                </div>
+              </td>
+              <td class="py-2 px-3 text-right font-bold text-textPure">${formatCurrencyYuan(st.rolePool)} 元</td>
+              <td class="py-2 px-3 text-right">
+                <span class="text-auditGreen font-bold">${st.activeCount}</span>
+                <span class="text-textMute"> ／ </span>
+                <span class="text-auditRed font-bold">${st.resignedCount}</span>
+              </td>
+              <td class="py-2 px-3 text-right font-black text-auditGreen">${formatCurrencyYuan(st.activePayoutSum)} 元</td>
+              <td class="py-2 px-3 text-right font-black text-auditRed">${formatCurrencyYuan(st.resignedInterceptSum)} 元</td>
+              <td class="py-2 px-3 text-center">
+                <button type="button" onclick="deleteRole('${r.id}')"
+                  class="px-2 py-1 rounded bg-obsidian hover:bg-auditRed/20 border border-auditRed/35 text-[11px] font-bold text-auditRed cursor-pointer">
+                  刪除
+                </button>
+              </td>
+            </tr>
+          `;
+        }).join('');
+      }
+
+      // 6. 依檢視模式過濾顯示範圍（全集團最終整合計算 vs 分店別管理試算）
+      let scopedEmployees = allEvaluatedEmployees;
+      if (currentBonusViewMode === 'store') {
+        const selectedStoreId = document.getElementById('bonus-single-store-select').value;
+        const selectedStore = storesList.find(s => s.id === selectedStoreId);
+        scopedEmployees = allEvaluatedEmployees.filter(e => e.storeId === selectedStoreId);
+
+        const storeActual = scopedEmployees.reduce((a, b) => a + b.actualPaid, 0);
+        const storeDiverted = scopedEmployees.reduce((a, b) => a + b.divertedToRetained, 0);
+        document.getElementById('bonus-single-store-summary').textContent =
+          `本門市在職實發：${formatCurrencyYuan(storeActual)} 元 ｜ 離職回收歸入保留盈餘：${formatCurrencyYuan(storeDiverted)} 元`;
+        document.getElementById('all-staff-bonus-table-title').textContent =
+          `分店別人員分紅試算與實發明細表（${selectedStore ? selectedStore.code + ' ' + selectedStore.name : '單店明細'}）`;
+      } else {
+        document.getElementById('all-staff-bonus-table-title').textContent =
+          '全體人員分紅試算與實發明細表（全集團最終整合明細）';
+      }
+
+      latestExportBonusRows = scopedEmployees;
+
+      // 7. 渲染獨立審計表一：已離職人員預估獎金審計明細表（列入保留盈餘待分配）
+      const resignedList = scopedEmployees.filter(e => e.isResigned);
+      const resignedSubtotal = resignedList.reduce((a, b) => a + b.divertedToRetained, 0);
+      document.getElementById('resigned-audit-subtotal-badge').textContent =
+        `已離職攔截歸戶小計：${formatCurrencyYuan(resignedSubtotal)} 元`;
+
+      const resignedTbody = document.getElementById('resigned-audit-tbody');
+      if (resignedTbody) {
+        if (resignedList.length === 0) {
+          resignedTbody.innerHTML = `
+            <tr>
+              <td colspan="8" class="py-5 px-4 text-center text-xs text-textSub">
+                目前檢視範圍內無已離職人員紀錄。若於「四、門市名冊」將人員狀態切換為「已離職」，其原預估獎金將自動顯示於此並全數轉入保留盈餘待分配。
+              </td>
+            </tr>
+          `;
+        } else {
+          resignedTbody.innerHTML = resignedList.map(emp => `
+            <tr class="bg-auditRed/10 hover:bg-auditRed/15">
+              <td class="py-2.5 px-3 font-bold text-textPure">${escapeStr(emp.empCode)}</td>
+              <td class="py-2.5 px-3 font-black text-textPure">${escapeStr(emp.empName)}</td>
+              <td class="py-2.5 px-3 text-textSub">${escapeStr(emp.storeCode)}｜${escapeStr(emp.storeName)}</td>
+              <td class="py-2.5 px-3 text-textPure">${escapeStr(emp.roleName)}</td>
+              <td class="py-2.5 px-3 text-right text-textSub">${emp.years} 年</td>
+              <td class="py-2.5 px-3 text-right font-black text-auditRed line-through">${formatCurrencyYuan(emp.estimatedBonus)} 元</td>
+              <td class="py-2.5 px-3 text-right font-black text-textMute">0 元</td>
+              <td class="py-2.5 px-3 font-black text-goldBright">不發放・全數列入保留盈餘待分配</td>
+            </tr>
+          `).join('');
+        }
+      }
+
+      // 8. 渲染獨立審計表二：全體人員分紅試算與實發明細表
+      const activeSubtotal = scopedEmployees.reduce((a, b) => a + b.actualPaid, 0);
+      document.getElementById('active-payout-subtotal-badge').textContent =
+        `在職人員實際對外發放總計：${formatCurrencyYuan(activeSubtotal)} 元`;
+
+      const allTbody = document.getElementById('all-staff-bonus-tbody');
+      if (allTbody) {
+        if (scopedEmployees.length === 0) {
+          allTbody.innerHTML = `
+            <tr>
+              <td colspan="10" class="py-8 px-4 text-center text-xs text-textSub">
+                尚無人員資料。請先至「四、門市名冊」新增在職或離職人員，並於上方設定年度可分配獲利總額與職務佔比。
+              </td>
+            </tr>
+          `;
+        } else {
+          allTbody.innerHTML = scopedEmployees.map(emp => {
+            const statusTag = emp.isResigned
+              ? `<span class="px-2 py-0.5 rounded bg-auditRed/20 border border-auditRed text-auditRed font-black text-[11px]">已離職</span>`
+              : `<span class="px-2 py-0.5 rounded bg-auditGreen/20 border border-auditGreen text-auditGreen font-black text-[11px]">在職</span>`;
+
+            return `
+              <tr class="${emp.isResigned ? 'bg-auditRed/5' : ''} hover:bg-emeraldHover/45 transition-colors">
+                <td class="py-2.5 px-3 font-bold text-goldBright">${escapeStr(emp.empCode)}</td>
+                <td class="py-2.5 px-3 font-black text-textPure">${escapeStr(emp.empName)}</td>
+                <td class="py-2.5 px-3 text-textSub">${escapeStr(emp.storeCode)}｜${escapeStr(emp.storeName)}</td>
+                <td class="py-2.5 px-3 text-textPure">${escapeStr(emp.roleName)}</td>
+                <td class="py-2.5 px-3 text-right text-textSub">${emp.years} 年</td>
+                <td class="py-2.5 px-3 text-center">${statusTag}</td>
+                <td class="py-2.5 px-3 text-right text-textPure">${emp.weight.toFixed(2)}</td>
+                <td class="py-2.5 px-3 text-right font-bold ${emp.isResigned ? 'text-textMute line-through' : 'text-textPure'}">${formatCurrencyYuan(emp.estimatedBonus)} 元</td>
+                <td class="py-2.5 px-3 text-right font-black ${emp.isResigned ? 'text-textMute' : 'text-auditGreen'}">${formatCurrencyYuan(emp.actualPaid)} 元</td>
+                <td class="py-2.5 px-3 text-right font-black ${emp.isResigned ? 'text-goldBright' : 'text-textMute'}">${formatCurrencyYuan(emp.divertedToRetained)} 元</td>
+              </tr>
+            `;
+          }).join('');
+        }
+      }
+    }
+
+    function exportBonusDistributionSheet() {
+      if (latestExportBonusRows.length === 0) {
+        pushNotify('目前尚無分紅試算明細可匯出');
+        return;
+      }
+
+      const header = ['員工編號', '姓名', '店別代碼', '所屬門市', '職務', '年資（年）', '任職狀態', '個人權重', '原預估分紅（元）', '實際對外發放（元）', '轉入保留盈餘待分配（元）'];
+      const rows = [header, ...latestExportBonusRows.map(e => [
+        e.empCode,
+        e.empName,
+        e.storeCode,
+        e.storeName,
+        e.roleName,
+        e.years,
+        e.isResigned ? '已離職' : '在職',
+        Number(e.weight.toFixed(2)),
+        Math.round(e.estimatedBonus),
+        Math.round(e.actualPaid),
+        Math.round(e.divertedToRetained)
+      ])];
+
+      if (typeof XLSX !== 'undefined') {
+        const wb = XLSX.utils.book_new();
+        const ws = XLSX.utils.aoa_to_sheet(rows);
+        ws['!cols'] = [{ wch: 14 }, { wch: 14 }, { wch: 12 }, { wch: 14 }, { wch: 12 }, { wch: 12 }, { wch: 12 }, { wch: 12 }, { wch: 18 }, { wch: 18 }, { wch: 24 }];
+        XLSX.utils.book_append_sheet(wb, ws, '年度分紅審計試算表');
+        XLSX.writeFile(wb, '企業年度分紅與保留盈餘審計試算表.xlsx');
+        pushNotify('已匯出年度分紅與保留盈餘審計試算表');
+      } else {
+        const csvContent = '\uFEFF' + rows.map(r => r.join(',')).join('\n');
+        const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+        const link = document.createElement('a');
+        link.href = URL.createObjectURL(blob);
+        link.download = '企業年度分紅與保留盈餘審計試算表.csv';
+        link.click();
+        pushNotify('已匯出年度分紅與保留盈餘審計試算表');
+      }
+    }
+
+    // ========================================================================
+    // 7. 系統初始化啟動
+    // ========================================================================
+    window.addEventListener('DOMContentLoaded', () => {
+      loadPersistedData();
+      selectDecisionNode('B', 0);
+      selectTimelineStep(0);
+      renderBehaviorMatrix();
+      recomputeStatements();
+      initMilestonesList();
+      renderStoreRosterModule();
+      recomputeBonusSystem();
+    });
+  </script>
+</body>
+</html>
